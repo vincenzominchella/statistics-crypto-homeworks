@@ -381,6 +381,49 @@
         </div>
       </article>
 
+      <!-- CARD 9: HOMEWORK 8 -->
+      <article class="card" style="padding:28px; display:flex; flex-direction:column; justify-content:space-between; border-color:#1e293b; background:linear-gradient(180deg, #0d1527 0%, #070d1a 100%); transition:transform 0.2s ease, border-color 0.2s ease; box-shadow:0 12px 32px rgba(0,0,0,0.4);" onmouseover="this.style.borderColor='#10b98166'; this.style.transform='translateY(-4px)'" onmouseout="this.style.borderColor='#1e293b'; this.style.transform='translateY(0)'">
+        <div>
+          <!-- Header -->
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+            <div style="width:48px; height:48px; border-radius:12px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); display:flex; align-items:center; justify-content:center; color:#34d399; font-size:1.4rem; font-weight:700;">
+              r
+            </div>
+            <span class="card-badge badge-emerald" style="font-size:0.75rem; padding:4px 10px;">Module 9 &bull; Correlation &amp; Regression</span>
+          </div>
+
+          <h2 style="font-size:1.35rem; font-family:var(--font-heading); color:#ffffff; margin-bottom:8px; line-height:1.3;">
+            Homework 8: Correlation, Dual Regression &amp; Independence
+          </h2>
+          <p style="font-size:0.86rem; color:#94a3b8; line-height:1.55; margin-bottom:18px;">
+            Linear correlation $r$, analytical OLS derivation for $(a, b)$, dual directional regression lines ($Y \mid X$ and $X \mid Y$) intersecting at $(\bar{x}, \bar{y})$, exact geometric average identity $r = \operatorname{sgn}(b_{Y|X})\sqrt{b_{Y|X} b_{X|Y}}$, and proof that independence implies uncorrelation.
+          </p>
+
+          <!-- Key Highlights List -->
+          <ul style="font-size:0.82rem; color:#cbd5e1; line-height:1.65; padding-left:18px; margin-bottom:20px;">
+            <li><strong>Interactive Dual Regression Studio:</strong> Live $(X, Y)$ scatter canvas with click-to-add points, custom CSV editor, and OLS convex loss surface $L(a, b)$.</li>
+            <li><strong>Normal Equations &amp; Hessian Optimality:</strong> Step-by-step calculus solution for $(a, b)$, ANOVA variance split ($R^2 = r^2$), and regression toward the mean.</li>
+            <li><strong>Geometric Average Verification:</strong> Exact verification of $r = \operatorname{sgn}(b_{Y|X})\sqrt{b_{Y|X} \cdot b_{X|Y}}$ across any custom or synthetic dataset.</li>
+            <li><strong>Independence &rArr; Uncorrelation Lab:</strong> Formal proof ($\mathbb{E}[XY]=\mathbb{E}[X]\mathbb{E}[Y]$) plus $Y=X^2$ and unit-circle counterexamples detected via Distance Correlation.</li>
+          </ul>
+
+          <!-- Feature Badges -->
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:20px;">
+            <span class="card-badge badge-emerald" style="font-size:0.68rem;">OLS Normal Equations</span>
+            <span class="card-badge badge-cyan" style="font-size:0.68rem;">Dual Lines (Y|X &amp; X|Y)</span>
+            <span class="card-badge badge-violet" style="font-size:0.68rem;">Geometric Avg Identity</span>
+            <span class="card-badge badge-amber" style="font-size:0.68rem;">Independence &rArr; Cov=0</span>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; pt:12px; border-top:1px solid #1e293b; margin-top:auto;">
+          <a href="./hw8/" class="btn btn-primary btn-sm" style="flex:1; text-align:center; padding:10px 14px; font-weight:700; background:linear-gradient(135deg, #059669 0%, #047857 100%); border-color:#34d399;">
+            Launch HW8 &rarr;
+          </a>
+        </div>
+      </article>
+
     </main>
 
     <!-- Direct Submodule Links Callout -->
@@ -440,6 +483,12 @@
           <div style="font-size:0.75rem; color:#64748b; font-weight:700; text-transform:uppercase; margin-bottom:4px;">Homework 7 Live URL</div>
           <a href="./hw7/" style="font-family:var(--font-mono); font-size:0.85rem; color:#38bdf8; text-decoration:none; word-break:break-all;">
             https://vincenzominchella.github.io/statistics-crypto-homeworks/hw7/
+          </a>
+        </div>
+        <div style="background:#0c1322; border:1px solid #1e293b; border-radius:var(--radius-sm); padding:14px;">
+          <div style="font-size:0.75rem; color:#64748b; font-weight:700; text-transform:uppercase; margin-bottom:4px;">Homework 8 Live URL</div>
+          <a href="./hw8/" style="font-family:var(--font-mono); font-size:0.85rem; color:#34d399; text-decoration:none; word-break:break-all;">
+            https://vincenzominchella.github.io/statistics-crypto-homeworks/hw8/
           </a>
         </div>
       </div>

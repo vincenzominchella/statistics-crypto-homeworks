@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Correlation, Dual OLS Regression &amp; Independence Analysis Suite • Homework 8</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- KaTeX for formula rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+  <!-- Marked.js for markdown rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Top Hero Header -->
+    <header class="header-hero">
+      <div class="header-top">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div class="brand-badge">
+            <span class="dot"></span> Bivariate Association &amp; Least-Squares Estimation
+          </div>
+          <span class="meta-tag">Pearson r &bull; OLS Normal Equations (a, b) &bull; Dual Lines (Y|X &amp; X|Y) &bull; Geometric Mean Identity &bull; Independence &rArr; Uncorrelation</span>
+        </div>
+        <div>
+          <a href="../" class="btn btn-secondary btn-sm">
+            &larr; Master Hub Portal
+          </a>
+        </div>
+      </div>
+      <div>
+        <h1 class="hero-title">
+          Correlation, Dual Regression &amp; Independence Proof Suite
+        </h1>
+        <p class="hero-subtitle">
+          Rigorous mathematical and empirical exploration of Pearson correlation $r$, the closed-form Least Squares optimization for $(a, b)$, dual orthogonal-axis regressions ($Y$ on $X$ and $X$ on $Y$), exact verification that $r = \operatorname{sgn}(b_{Y|X})\sqrt{b_{Y|X} \cdot b_{X|Y}}$, and the proof that independence implies uncorrelation (but not vice versa).
+        </p>
+      </div>
+    </header>
+
+    <!-- Navigation Hub Tabs -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab-btn active" id="tab-btn-lab" data-target="tab-lab">
+        <span>&fnof;(x, y)</span> Interactive Correlation &amp; Regression Lab
+      </button>
+      <button class="nav-tab-btn" id="tab-btn-report" data-target="tab-report">
+        <span>&para;</span> Technical Specification &amp; Formal Paper
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: INTERACTIVE LAB -->
+    <!-- ===================================================================== -->
+    <div id="tab-lab" class="tab-pane active">
+
+      <!-- High-Level Metric Stat Cards -->
+      <section class="grid-4" style="margin-bottom:24px;">
+        <div class="stat-card">
+          <span class="stat-label">Pearson Correlation (r)</span>
+          <span class="stat-value" style="color:var(--accent-cyan);" id="stat-r">+0.8500</span>
+          <span class="stat-sub" id="stat-sub-r">R² = 0.7225 &bull; Vector angle &theta; = 31.8&deg;</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Regression Y on X (b<sub>Y|X</sub>)</span>
+          <span class="stat-value" style="color:var(--accent-emerald);" id="stat-byx">+2.3906</span>
+          <span class="stat-sub" id="stat-sub-byx">Intercept a<sub>Y|X</sub> = 100.47</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Regression X on Y (b<sub>X|Y</sub>)</span>
+          <span class="stat-value" style="color:var(--accent-amber);" id="stat-bxy">+0.3022</span>
+          <span class="stat-sub" id="stat-sub-bxy">Intercept a<sub>X|Y</sub> = -16.48</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Geometric Avg &radic;(b<sub>Y|X</sub> &middot; b<sub>X|Y</sub>)</span>
+          <span class="stat-value" style="color:var(--accent-violet);" id="stat-ga">+0.8500</span>
+          <span class="stat-sub" id="stat-sub-ga">|r &minus; GA| = 0.00e+0 (Exact Identity)</span>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 1: DATASET CONTROLS & INTERACTIVE SCATTER STUDIO -->
+      <!-- =================================================================== -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon cyan">&Sigma;</div>
+            <div>
+              <h2 class="card-title" id="dataset-title">Cloud Telemetry: CPU Utilization (%) vs. Server Power (W)</h2>
+              <p class="card-subtitle" id="dataset-desc">Select a benchmark distribution, tune synthetic parameters, paste custom (x, y) pairs, or click directly on the plot to add observations.</p>
+            </div>
+          </div>
+          <span class="card-badge badge-emerald" id="badge-dataset-status">n = 60 &bull; Identity Verified</span>
+        </div>
+
+        <div class="grid-3" style="margin-top:8px;">
+          <!-- Preset Dataset -->
+          <div class="form-group">
+            <label class="form-label" for="select-preset">Benchmark Bivariate Dataset</label>
+            <select class="form-select" id="select-preset">
+              <option value="cloud_power">Cloud Telemetry: CPU vs. Power (Positive r)</option>
+              <option value="cyber_latency">Cybersecurity: Patch Cadence vs. Exposure (Negative r)</option>
+              <option value="galton_heights">Galton Analog: Parent vs. Offspring (Regression to Mean)</option>
+              <option value="independent_noise">Independent Noise: X &perp; Y (r &rarr; 0)</option>
+              <option value="uncorrelated_quadratic">Counterexample 1: Parabolic Y = X² (r &approx; 0, Dependent)</option>
+              <option value="uncorrelated_circular">Counterexample 2: Unit Circle X² + Y² = 1 (r &approx; 0, Dependent)</option>
+            </select>
+          </div>
+
+          <!-- Target Correlation Slider -->
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-rho">Synthetic Correlation (&rho;)</label>
+              <span class="card-badge badge-cyan" id="badge-rho">&rho; = +0.85</span>
+            </div>
+            <input type="range" id="slider-rho" min="-0.98" max="0.98" step="0.02" value="0.85">
+            <span style="font-size:0.75rem; color:var(--text-dim);">Adjusts covariance structure for linear presets.</span>
+          </div>
+
+          <!-- Sample Size N & Seed Button -->
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-n">Sample Size (n)</label>
+              <span class="card-badge badge-violet" id="badge-n">n = 60</span>
+            </div>
+            <input type="range" id="slider-n" min="15" max="200" step="5" value="60">
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button class="btn btn-primary btn-sm" id="btn-resample" style="flex:1;">Resample Seed</button>
+              <button class="btn btn-secondary btn-sm" id="btn-toggle-outlier" style="flex:1;">+ Inject Leverage Outlier</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Layer Toggles -->
+        <div class="toggle-row">
+          <label class="toggle-chip">
+            <input type="checkbox" id="chk-line-yx" checked>
+            <span style="color:var(--accent-cyan); font-weight:600;">Regression Line Y on X</span> (minimizes vertical error)
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chk-line-xy" checked>
+            <span style="color:var(--accent-amber); font-weight:600;">Regression Line X on Y</span> (minimizes horizontal error)
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chk-res-v" checked>
+            <span>Vertical Residuals (y<sub>i</sub> &minus; y&#770;<sub>i</sub>)</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chk-res-h">
+            <span>Horizontal Residuals (x<sub>i</sub> &minus; x&#770;<sub>i</sub>)</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chk-centroid" checked>
+            <span style="color:var(--accent-emerald); font-weight:600;">Centroid (x&#772;, y&#772;)</span>
+          </label>
+        </div>
+
+        <!-- Dual Visualizers: Scatter + OLS Loss Contour -->
+        <div class="grid-2" style="margin-top:20px;">
+          <!-- Left Canvas: Dual Regression Geometry -->
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">1A. Bivariate Scatter &amp; Dual Regression Lines (Click Plot to Add Point)</span>
+              <span class="card-badge badge-cyan" id="badge-lines-angle">Angle &Delta;&theta; = 11.4&deg;</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-regression" class="canvas-interactive" width="620" height="390"></canvas>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap; gap:8px;">
+              <span style="font-size:0.75rem; color:#94a3b8;">
+                Left-click canvas to insert a custom (x, y) point &bull; Both lines always intersect at (x&#772;, y&#772;).
+              </span>
+              <button class="btn btn-secondary btn-sm" id="btn-clear-custom">Reset Active Dataset</button>
+            </div>
+          </div>
+
+          <!-- Right Canvas: OLS Cost Surface L(a, b) -->
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">1B. OLS Objective Surface L(a, b) = &Sigma;(y<sub>i</sub> &minus; a &minus; bx<sub>i</sub>)²</span>
+              <span class="card-badge badge-emerald" id="badge-hessian">Hessian det &gt; 0 (Convex)</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-loss-surface" width="620" height="390"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;" id="loss-surface-caption">
+              Elliptical level contours of the strictly convex quadratic paraboloid L(a, b). Global minimum occurs uniquely at (a*, b*) satisfying the Normal Equations.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 2: ANALYTICAL SOLUTION (a, b), GEOMETRIC AVERAGE & ANOVA -->
+      <!-- =================================================================== -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon emerald">&radic;</div>
+            <div>
+              <h2 class="card-title">Module 2: Solving for (a, b), Both Regression Lines &amp; Geometric Average Proof</h2>
+              <p class="card-subtitle">Exact numerical evaluation of normal equations, directional regression coefficients, and R² variance decomposition.</p>
+            </div>
+          </div>
+          <span class="card-badge badge-violet">b<sub>Y|X</sub> &middot; b<sub>X|Y</sub> = r²</span>
+        </div>
+
+        <!-- Geometric Average Live Equation Banner -->
+        <div class="callout-box success" id="ga-callout">
+          <div class="callout-title" id="ga-callout-title">Geometric Average Verification: r = sgn(b<sub>Y|X</sub>) &middot; &radic;(b<sub>Y|X</sub> &middot; b<sub>X|Y</sub>)</div>
+          <div class="callout-desc" id="ga-callout-desc">
+            Loading verification...
+          </div>
+        </div>
+
+        <!-- Quantitative Breakdown Table -->
+        <div class="data-table-wrapper" id="regression-table-container">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Variance Decomposition (SST = SSR + SSE) -->
+        <div style="margin-top:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">ANOVA Variance Decomposition (Y on X): SST = SSR + SSE</span>
+            <span class="meta-tag" id="anova-summary-tag">R² = r² = 72.25% Explained &bull; 27.75% Residual</span>
+          </div>
+          <div class="anova-bar-track">
+            <div class="anova-bar-ssr" id="anova-bar-ssr" style="width:72.25%;"></div>
+            <div class="anova-bar-sse" id="anova-bar-sse" style="width:27.75%;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--text-muted);">
+            <span id="anova-ssr-label" style="color:var(--accent-cyan);">Explained Variance SSR</span>
+            <span id="anova-sse-label" style="color:var(--accent-rose);">Unexplained Residual SSE</span>
+          </div>
+        </div>
+
+        <!-- Custom (X, Y) Dataset Importer -->
+        <div style="margin-top:24px; padding-top:20px; border-top:1px solid var(--border-color);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h3 style="font-size:1.02rem; color:var(--text-main); font-weight:700;">Custom Dataset Editor — Compute Regression &amp; Verify GA on Any (X, Y) Data</h3>
+              <p style="font-size:0.8rem; color:var(--text-muted);">Edit or paste any numeric pairs ("x, y" per line) to recompute Pearson r, both regression lines, and geometric average identity.</p>
+            </div>
+            <button class="btn btn-emerald btn-sm" id="btn-apply-custom">Apply Custom (X, Y) Dataset</button>
+          </div>
+          <textarea class="form-textarea" id="textarea-custom-data" placeholder="1.0, 2.3&#10;2.0, 4.1&#10;3.0, 5.8"></textarea>
+          <div id="custom-data-status" style="font-size:0.78rem; color:var(--text-muted); margin-top:6px;"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 3: INDEPENDENCE IMPLIES UNCORRELATION (AND CONVERSE) -->
+      <!-- =================================================================== -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon violet">&perp;</div>
+            <div>
+              <h2 class="card-title">Module 3: Independence &rArr; Uncorrelation (and Why the Converse Fails)</h2>
+              <p class="card-subtitle">Monte Carlo comparison of linear correlation r against nonlinear Distance Correlation dCor across dependent and independent regimes.</p>
+            </div>
+          </div>
+          <span class="card-badge badge-amber" id="badge-indep-regime">X &perp; Y &rArr; Cov(X,Y)=0</span>
+        </div>
+
+        <div class="grid-3" style="margin-top:8px;">
+          <div class="form-group">
+            <label class="form-label" for="select-indep-regime">Dependence Regime</label>
+            <select class="form-select" id="select-indep-regime">
+              <option value="independent">Case A: Independent X &perp; Y (N(0,1) &times; N(0,1))</option>
+              <option value="quadratic">Case B: Dependent Parabolic (Y = X² + &epsilon;, r = 0)</option>
+              <option value="circular">Case C: Dependent Unit Circle (X² + Y² = 1, r = 0)</option>
+              <option value="linear_dep">Case D: Linearly Dependent (&rho; = 0.75)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-indep-n">Sample Size per Trial (n)</label>
+              <span class="card-badge badge-cyan" id="badge-indep-n">n = 80</span>
+            </div>
+            <input type="range" id="slider-indep-n" min="20" max="200" step="10" value="80">
+          </div>
+
+          <div class="form-group" style="display:flex; align-items:flex-end;">
+            <button class="btn btn-primary" id="btn-run-indep-mc" style="width:100%;">Run 200 Monte Carlo Trials</button>
+          </div>
+        </div>
+
+        <div class="callout-box violet" id="indep-callout">
+          <div class="callout-title" id="indep-callout-title">Proof: Independence (f<sub>XY</sub> = f<sub>X</sub>f<sub>Y</sub>) &rArr; E[XY] = E[X]E[Y] &rArr; Cov(X, Y) = 0</div>
+          <div class="callout-desc" id="indep-callout-desc">
+            Inspect how sample Pearson r stays centered at 0 for both Case A (independent) and Cases B/C (strictly dependent nonlinear curves), whereas Distance Correlation dCor separates true independence from nonlinear dependence.
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">3A. Representative Cloud &amp; Conditional Expectation E[Y|X]</span>
+              <span class="card-badge badge-cyan" id="badge-indep-cloud-r">r = 0.00</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-indep-scatter" width="600" height="330"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Cyan line = best linear fit (flat whenever r &approx; 0). Emerald curve = binned empirical E[Y|X] showing flat constancy under X &perp; Y vs curved dependence in Y = X².
+            </p>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">3B. Sampling Distribution: Linear r vs. Nonlinear dCor (200 Trials)</span>
+              <span class="card-badge badge-emerald" id="badge-indep-dcor">Mean dCor = 0.14</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-indep-sampling" width="600" height="330"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Histogram of Pearson r (Cyan) vs. Distance Correlation dCor (Amber). When X &perp; Y, both collapse near 0 as n increases; when Y = X², r centers at 0 while dCor stays strictly positive!
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: TECHNICAL SPECIFICATION & FORMAL PAPER -->
+    <!-- ===================================================================== -->
+    <div id="tab-report" class="tab-pane">
+      <article class="report-paper">
+        <div id="report-rendered-markdown">
+          <div style="text-align:center; padding:60px 20px; color:#94a3b8;">
+            <div style="font-size:1.5rem; margin-bottom:12px;">Loading Formal Paper &amp; Mathematical Specification...</div>
+            <p style="font-size:0.85rem;">Rendering Markdown and KaTeX LaTeX formulas...</p>
+          </div>
+        </div>
+      </article>
+    </div>
+
+  </div>
+
+  <!-- Scripts -->
+  <script src="correlation_regression_engine.js?v=1"></script>
+  <script src="app_hw8.js?v=1"></script>
+</body>
+</html>
