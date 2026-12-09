@@ -424,6 +424,48 @@
         </div>
       </article>
 
+      <!-- CARD 10: HOMEWORK 9 -->
+      <article class="card" style="padding:28px; display:flex; flex-direction:column; justify-content:space-between; border-color:#1e293b; background:linear-gradient(180deg, #0d1527 0%, #070d1a 100%); transition:transform 0.2s ease, border-color 0.2s ease; box-shadow:0 12px 32px rgba(0,0,0,0.4);" onmouseover="this.style.borderColor='#a855f766'; this.style.transform='translateY(-4px)'" onmouseout="this.style.borderColor='#1e293b'; this.style.transform='translateY(0)'">
+        <div>
+          <!-- Header -->
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+            <div style="width:48px; height:48px; border-radius:12px; background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.3); display:flex; align-items:center; justify-content:center; color:#c084fc; font-size:1.4rem; font-weight:700;">
+              &lambda;
+            </div>
+            <span class="card-badge badge-purple" style="font-size:0.75rem; padding:4px 10px;">Module 10 &bull; Poisson &amp; Quadratic OLS</span>
+          </div>
+
+          <h2 style="font-size:1.35rem; font-family:var(--font-heading); color:#ffffff; margin-bottom:8px; line-height:1.3;">
+            Homework 9: Poisson Processes, Cauchy&ndash;Schwarz / H&ouml;lder &amp; Parabolic Regression
+          </h2>
+          <p style="font-size:0.86rem; color:#94a3b8; line-height:1.55; margin-bottom:18px;">
+            Monte Carlo simulation of homogeneous Poisson processes ($\lambda$), distributional proofs for $\operatorname{Exponential}(\lambda)$ interarrivals and $\operatorname{Gamma}(k, \lambda)$ arrivals, proofs of Cauchy&ndash;Schwarz and H&ouml;lder inequalities, and parabolic regression comparing $R^2_{\text{quad}}$ against Pearson $r_{X,Y}^2$.
+          </p>
+
+          <!-- Key Highlights List -->
+          <ul style="font-size:0.82rem; color:#cbd5e1; line-height:1.65; padding-left:18px; margin-bottom:20px;">
+            <li><strong>Poisson Process Simulator:</strong> Live paths $N(t)$, Kolmogorov&ndash;Smirnov checks against $\operatorname{Exp}(\lambda)$, $\operatorname{Gamma}(k, \lambda)$, and $\operatorname{Poisson}(\lambda T)$.</li>
+            <li><strong>Cauchy&ndash;Schwarz &amp; H&ouml;lder Verifier:</strong> Quadratic discriminant proof of $|\mathbf{x}\cdot\mathbf{y}| \le \|\mathbf{x}\|_2\|\mathbf{y}\|_2$ and conjugate-exponent H&ouml;lder bounds via Young&rsquo;s inequality.</li>
+            <li><strong>Parabolic OLS ($3 \times 3$ Normal Equations):</strong> Interactive quadratic fit with click-to-add scatter points and nested ANOVA partitioning.</li>
+            <li><strong>$R^2_{\text{quad}}$ vs. $r_{X,Y}^2$ Identity:</strong> Proving $R^2_{\text{quad}} \equiv r_{Y,\hat{Y}}^2 \ge r_{X,Y}^2$ and the exact coincidence condition $\hat{\beta}_2 = 0$.</li>
+          </ul>
+
+          <!-- Feature Badges -->
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:20px;">
+            <span class="card-badge badge-cyan" style="font-size:0.68rem;">Poisson / Exp / Gamma</span>
+            <span class="card-badge badge-violet" style="font-size:0.68rem;">Cauchy&ndash;Schwarz &amp; H&ouml;lder</span>
+            <span class="card-badge badge-amber" style="font-size:0.68rem;">Parabolic R² vs r²</span>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; pt:12px; border-top:1px solid #1e293b; margin-top:auto;">
+          <a href="./hw9/" class="btn btn-accent btn-sm" style="flex:1; text-align:center; padding:10px 14px; font-weight:700;">
+            Launch HW9 &rarr;
+          </a>
+        </div>
+      </article>
+
     </main>
 
     <!-- Direct Submodule Links Callout -->
@@ -489,6 +531,12 @@
           <div style="font-size:0.75rem; color:#64748b; font-weight:700; text-transform:uppercase; margin-bottom:4px;">Homework 8 Live URL</div>
           <a href="./hw8/" style="font-family:var(--font-mono); font-size:0.85rem; color:#34d399; text-decoration:none; word-break:break-all;">
             https://vincenzominchella.github.io/statistics-crypto-homeworks/hw8/
+          </a>
+        </div>
+        <div style="background:#0c1322; border:1px solid #1e293b; border-radius:var(--radius-sm); padding:14px;">
+          <div style="font-size:0.75rem; color:#64748b; font-weight:700; text-transform:uppercase; margin-bottom:4px;">Homework 9 Live URL</div>
+          <a href="./hw9/" style="font-family:var(--font-mono); font-size:0.85rem; color:#c084fc; text-decoration:none; word-break:break-all;">
+            https://vincenzominchella.github.io/statistics-crypto-homeworks/hw9/
           </a>
         </div>
       </div>

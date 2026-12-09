@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poisson Process, Cauchy-Schwarz/H&ouml;lder &amp; Parabolic Regression Suite &bull; Homework 9</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- KaTeX for formula rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+  <!-- Marked.js for markdown rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Top Hero Header -->
+    <header class="header-hero">
+      <div class="header-top">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div class="brand-badge">
+            <span class="dot"></span> Stochastic Point Processes, Inner-Product Bounds &amp; Nonlinear OLS
+          </div>
+          <span class="meta-tag">Poisson Process (&lambda;) &bull; Interarrivals Exp(&lambda;) &bull; Arrivals Gamma(k, &lambda;) &bull; Cauchy-Schwarz &amp; H&ouml;lder &bull; Parabolic R² vs r²</span>
+        </div>
+        <div>
+          <a href="../" class="btn btn-secondary btn-sm">
+            &larr; Master Hub Portal
+          </a>
+        </div>
+      </div>
+      <div>
+        <h1 class="hero-title">
+          Poisson Process, Cauchy&ndash;Schwarz / H&ouml;lder &amp; Parabolic Regression Suite
+        </h1>
+        <p class="hero-subtitle">
+          Simulation and distributional verification of homogeneous Poisson processes (Exponential interarrivals and Gamma/Erlang arrivals), algebraic proofs of Cauchy&ndash;Schwarz and H&ouml;lder inequalities for correlation normalization, and Quadratic Least-Squares analysis examining $R^2_{\text{quad}}$ versus $r_{X,Y}^2$.
+        </p>
+      </div>
+    </header>
+
+    <!-- Navigation Hub Tabs -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab-btn active" id="tab-btn-lab" data-target="tab-lab">
+        <span>&fnof;(t, x)</span> Interactive Simulation &amp; Regression Lab
+      </button>
+      <button class="nav-tab-btn" id="tab-btn-report" data-target="tab-report">
+        <span>&para;</span> Technical Specification &amp; Formal Paper
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: INTERACTIVE LAB -->
+    <!-- ===================================================================== -->
+    <div id="tab-lab" class="tab-pane active">
+
+      <!-- High-Level Metric Stat Cards -->
+      <section class="grid-4" style="margin-bottom:24px;">
+        <div class="stat-card">
+          <span class="stat-label">Interarrival Mean E[T<sub>j</sub>]</span>
+          <span class="stat-value" style="color:var(--accent-cyan);" id="stat-inter-mean">0.5012</span>
+          <span class="stat-sub" id="stat-sub-inter">Theoretical 1/&lambda; = 0.5000 &bull; KS D = 0.015</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">k-th Arrival Mean E[S<sub>k</sub>]</span>
+          <span class="stat-value" style="color:var(--accent-emerald);" id="stat-sk-mean">1.9984</span>
+          <span class="stat-sub" id="stat-sub-sk">Theoretical k/&lambda; = 2.0000 &bull; KS D = 0.019</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Parabolic R² vs. Linear r²</span>
+          <span class="stat-value" style="color:var(--accent-amber);" id="stat-r2-quad">0.9421</span>
+          <span class="stat-sub" id="stat-sub-r2">Linear r² = 0.0042 &bull; Gain &Delta;R² = +0.9379</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Cauchy&ndash;Schwarz Ratio |x&middot;y| / &Vert;x&Vert;&Vert;y&Vert;</span>
+          <span class="stat-value" style="color:var(--accent-violet);" id="stat-cs-ratio">0.0648</span>
+          <span class="stat-sub" id="stat-sub-cs">Bounded &le; 1.0000 &bull; H&ouml;lder (p=2.0) Verified</span>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 1 (EXERCISE 1): POISSON PROCESS SIMULATOR -->
+      <!-- =================================================================== -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon cyan">&lambda;</div>
+            <div>
+              <h2 class="card-title">Exercise 1: Homogeneous Poisson Process Simulation &amp; Distributional Verification</h2>
+              <p class="card-subtitle">Monte Carlo trajectories $N(t)$ with Exponential($\lambda$) interarrivals, Gamma/Erlang($k, \lambda$) arrival times $S_k$, and Poisson($\lambda T$) counts.</p>
+            </div>
+          </div>
+          <span class="card-badge badge-cyan" id="badge-poisson-summary">&lambda; = 2.0 &bull; k = 4 &bull; M = 1000 Paths</span>
+        </div>
+
+        <div class="grid-4" style="margin-top:8px;">
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-lambda">Event Rate (&lambda; events/unit time)</label>
+              <span class="card-badge badge-cyan" id="badge-lambda">&lambda; = 2.0</span>
+            </div>
+            <input type="range" id="slider-lambda" min="0.5" max="6.0" step="0.25" value="2.0">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-horizon">Time Horizon (T<sub>max</sub>)</label>
+              <span class="card-badge badge-emerald" id="badge-horizon">T = 8.0</span>
+            </div>
+            <input type="range" id="slider-horizon" min="3.0" max="20.0" step="1.0" value="8.0">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-k">Arrival Order (k for S<sub>k</sub>)</label>
+              <span class="card-badge badge-violet" id="badge-k">k = 4</span>
+            </div>
+            <input type="range" id="slider-k" min="1" max="12" step="1" value="4">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-paths">Monte Carlo Paths (M)</label>
+              <span class="card-badge badge-amber" id="badge-paths">M = 1000</span>
+            </div>
+            <input type="range" id="slider-paths" min="200" max="2500" step="100" value="1000">
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:16px;">
+          <span style="font-size:0.8rem; color:var(--text-muted);">
+            Exact inverse-transform generation: $T_j = -\frac{1}{\lambda}\ln(U_j)$ with $S_k = \sum_{j=1}^k T_j$ and $N(t) = \max\{k : S_k \le t\}$.
+          </span>
+          <button class="btn btn-primary btn-sm" id="btn-resimulate-poisson">Resimulate Poisson Ensemble</button>
+        </div>
+
+        <!-- 2x2 Visualizers for Poisson Process -->
+        <div class="grid-2">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">1A. Counting Trajectories N(t) &amp; k-th Arrival Markers</span>
+              <span class="card-badge badge-cyan" id="badge-path-mean">E[N(T)] = &lambda;T</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-poisson-paths" width="600" height="320"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Step functions show 12 sample paths; dashed cyan = theoretical mean $\lambda t$; red dashed envelope = $\lambda t \pm 2\sqrt{\lambda t}$; dots mark arrival $S_k$.
+            </p>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">1B. Interarrival Times T<sub>j</sub> vs. Exponential(&lambda;) Density</span>
+              <span class="card-badge badge-emerald" id="badge-inter-ks">KS D = 0.015</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-interarrival-dist" width="600" height="320"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Empirical density histogram of waiting times $T_j = S_j - S_{j-1}$ overlaid against theoretical $f_T(t) = \lambda e^{-\lambda t}$.
+            </p>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">1C. k-th Arrival Times S<sub>k</sub> vs. Gamma(k, &lambda;) / Erlang Density</span>
+              <span class="card-badge badge-violet" id="badge-sk-ks">KS D = 0.019</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-arrival-dist" width="600" height="320"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Empirical distribution of $S_k$ across $M$ realizations overlaid against $f_{S_k}(t) = \frac{\lambda^k t^{k-1} e^{-\lambda t}}{(k-1)!}$.
+            </p>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">1D. Terminal Event Count N(T) vs. Poisson(&lambda;T) PMF</span>
+              <span class="card-badge badge-amber" id="badge-count-mean">Var[N(T)] = &lambda;T</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-count-pmf" width="600" height="320"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Bars = empirical frequencies of $N(T)$; amber curve/markers = theoretical $P(N(T)=n) = \frac{(\lambda T)^n e^{-\lambda T}}{n!}$.
+            </p>
+          </div>
+        </div>
+
+        <!-- Empirical vs Theoretical Summary Table -->
+        <div class="data-table-wrapper" id="poisson-table-container" style="margin-top:20px;"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 2 (EXERCISE 1.B): CAUCHY-SCHWARZ & HOLDER INEQUALITIES -->
+      <!-- =================================================================== -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon violet">&le;</div>
+            <div>
+              <h2 class="card-title">Exercise 1.B: Cauchy&ndash;Schwarz Inequality &amp; H&ouml;lder&rsquo;s Generalization</h2>
+              <p class="card-subtitle">Geometric quadratic proof of $|\mathbf{x}\cdot\mathbf{y}| \le \|\mathbf{x}\|_2\|\mathbf{y}\|_2$ normalizing $r \in [-1, 1]$, and conjugate-exponent H&ouml;lder bound $\sum |x_i y_i| \le \|\mathbf{x}\|_p\|\mathbf{y}\|_q$.</p>
+            </div>
+          </div>
+          <span class="card-badge badge-violet" id="badge-holder-conjugate">p = 2.00, q = 2.00 (1/p + 1/q = 1)</span>
+        </div>
+
+        <div class="grid-3" style="margin-top:8px;">
+          <div class="form-group">
+            <label class="form-label" for="select-cs-source">Vector Pair Source $(\mathbf{x}, \mathbf{y}) \in \mathbb{R}^n$</label>
+            <select class="form-select" id="select-cs-source">
+              <option value="centered_ex2">Centered Data Vectors (x&#771;, y&#771;) from Exercise 2</option>
+              <option value="collinear">Collinear Equality Test (y = 2.5x &rArr; |r| = 1)</option>
+              <option value="orthogonal">Orthogonal Vectors (x &middot; y = 0 &rArr; r = 0)</option>
+              <option value="random_sparse">Spiky Vectors (Testing Extreme p, q Norms)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-holder-p">H&ouml;lder Exponent (p &gt; 1)</label>
+              <span class="card-badge badge-cyan" id="badge-holder-p">p = 2.00 &rarr; q = 2.00</span>
+            </div>
+            <input type="range" id="slider-holder-p" min="1.15" max="8.0" step="0.05" value="2.0">
+            <span style="font-size:0.75rem; color:var(--text-dim);">At $p = 2$, $q = 2$ and H&ouml;lder reduces identically to Cauchy&ndash;Schwarz.</span>
+          </div>
+
+          <div class="form-group" style="display:flex; align-items:center;">
+            <div class="callout-box violet" style="margin:0; width:100%;">
+              <div class="callout-title" id="cs-status-title">Inequalities Verified</div>
+              <div class="callout-desc" id="cs-status-desc">Computing bounds...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">2A. Discriminant Proof: Non-Negative Quadratic P(t) = &Vert;x &minus; ty&Vert;² &ge; 0</span>
+              <span class="card-badge badge-emerald" id="badge-cs-disc">&Delta; &le; 0</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-cs-parabola" width="600" height="310"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Because $\|\mathbf{x} - t\mathbf{y}\|_2^2 \ge 0$ for all $t \in \mathbb{R}$, its discriminant $\Delta = 4(\mathbf{x}\cdot\mathbf{y})^2 - 4\|\mathbf{x}\|_2^2\|\mathbf{y}\|_2^2 \le 0$, proving $|\mathbf{x}\cdot\mathbf{y}| \le \|\mathbf{x}\|_2\|\mathbf{y}\|_2$.
+            </p>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">2B. H&ouml;lder Upper Bound &Vert;x&Vert;<sub>p</sub>&Vert;y&Vert;<sub>q</sub> vs. &Sigma;|x<sub>i</sub>y<sub>i</sub>| across p</span>
+              <span class="card-badge badge-amber" id="badge-holder-young">Young Sum &le; 1</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-holder-curve" width="600" height="310"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Amber curve = H&ouml;lder bound $\|\mathbf{x}\|_p\|\mathbf{y}\|_q$ as $p$ varies; dashed cyan line = exact $\sum |x_i y_i|$; violet dot marks active $(p, q)$ pair.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 3 (EXERCISE 2): PARABOLIC REGRESSION & R^2 VS r^2 -->
+      <!-- =================================================================== -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon amber">x²</div>
+            <div>
+              <h2 class="card-title">Exercise 2: Parabolic Regression &amp; R² vs. Pearson r² Analysis</h2>
+              <p class="card-subtitle">Comparing quadratic OLS $\hat{y} = \beta_0 + \beta_1 x + \beta_2 x^2$ against linear OLS $\hat{y} = a + bx$, proving when $R^2_{\text{quad}}$ diverges from or equals $r_{X,Y}^2$.</p>
+            </div>
+          </div>
+          <span class="card-badge badge-emerald" id="badge-reg-verdict">R²<sub>quad</sub> = r²<sub>Y, Y&#770;</sub> &ge; r²<sub>X,Y</sub></span>
+        </div>
+
+        <div class="grid-4" style="margin-top:8px;">
+          <div class="form-group">
+            <label class="form-label" for="select-reg-preset">Dataset Regime</label>
+            <select class="form-select" id="select-reg-preset">
+              <option value="symmetric_parabola">Symmetric Parabola (R² &gg; r² &approx; 0)</option>
+              <option value="ballistic_arc">Ballistic Trajectory (Inverted U)</option>
+              <option value="monotonic_curve">Monotonic Acceleration (Both High)</option>
+              <option value="pure_linear">True Linear (&beta;₂ = 0 &rArr; R² &approx; r²)</option>
+              <option value="exact_collinear">Noise-Free Line (&beta;₂ = 0 &rArr; R² = r² = 1)</option>
+              <option value="orthogonal_cubic">Symmetric Cubic (&beta;&#770;₂ = 0 &rArr; R² = r² &lt; 1!)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-b2">True Curvature (&beta;₂)</label>
+              <span class="card-badge badge-cyan" id="badge-b2">&beta;₂ = +1.20</span>
+            </div>
+            <input type="range" id="slider-b2" min="-1.5" max="2.0" step="0.05" value="1.20">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-noise">Noise SD (&sigma;<sub>&epsilon;</sub>)</label>
+              <span class="card-badge badge-rose" id="badge-noise">&sigma; = 0.70</span>
+            </div>
+            <input type="range" id="slider-noise" min="0.0" max="3.0" step="0.1" value="0.70">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-reg-n">Sample Size (n)</label>
+              <span class="card-badge badge-amber" id="badge-reg-n">n = 45</span>
+            </div>
+            <input type="range" id="slider-reg-n" min="10" max="120" step="5" value="45">
+          </div>
+        </div>
+
+        <!-- Layer Toggle Chips -->
+        <div class="toggle-row">
+          <label class="toggle-chip">
+            <input type="checkbox" id="chk-show-quad" checked>
+            <span style="color:var(--accent-cyan); font-weight:600;">Parabolic OLS Fit (&beta;₀ + &beta;₁x + &beta;₂x²)</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chk-show-lin" checked>
+            <span style="color:var(--accent-amber); font-weight:600;">Linear OLS Fit (a + bx)</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chk-show-quad-res" checked>
+            <span>Quadratic Residuals (y<sub>i</sub> &minus; y&#770;<sub>quad</sub>)</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="chk-show-lin-res">
+            <span>Linear Residuals (y<sub>i</sub> &minus; y&#770;<sub>lin</sub>)</span>
+          </label>
+          <button class="btn btn-secondary btn-sm" id="btn-reg-reset" style="margin-left:auto;">Reset / Reseed Dataset</button>
+        </div>
+
+        <div class="grid-2" style="margin-top:20px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">3A. Parabolic vs. Linear OLS Fit (Click Plot to Add Points)</span>
+              <span class="card-badge badge-cyan" id="badge-quad-eq">y&#770; = &beta;₀ + &beta;₁x + &beta;₂x²</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-parabolic-fit" class="canvas-interactive" width="620" height="360"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;" id="parabolic-caption">
+              Solid cyan = degree-2 OLS parabola; dashed amber = degree-1 OLS line. Click directly on the chart to test influential points!
+            </p>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">3B. Observed Y vs. Fitted Y&#770;<sub>quad</sub> (Proving R²<sub>quad</sub> &equiv; r²<sub>Y,Y&#770;</sub> &ne; r²<sub>X,Y</sub>)</span>
+              <span class="card-badge badge-violet" id="badge-ryyhat">r²<sub>Y,Y&#770;</sub> = 0.942</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-r2-comparison" width="620" height="360"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Plotting observed $Y$ against quadratic predictions $\hat{Y}_{\text{quad}}$ shows $R^2_{\text{quad}}$ equals $r_{Y, \hat{Y}}^2$, not $r_{X, Y}^2$!
+            </p>
+          </div>
+        </div>
+
+        <!-- Callout Explaining R^2 vs r^2 Condition -->
+        <div class="callout-box success" id="r2-callout" style="margin-top:20px;">
+          <div class="callout-title" id="r2-callout-title">Comparing R²<sub>quad</sub>, Adjusted R², and Pearson r²<sub>X,Y</sub></div>
+          <div class="callout-desc" id="r2-callout-desc">Analyzing variance decomposition...</div>
+        </div>
+
+        <!-- ANOVA Stacked Bar: Linear Explained + Curvature Gain + Unexplained Residual -->
+        <div style="margin-top:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">Nested Variance Partitioning: SST = SSR<sub>linear</sub> + &Delta;SSR<sub>curvature</sub> + SSE<sub>quad</sub></span>
+            <span class="meta-tag" id="reg-anova-tag">R²_lin + &Delta;R² = R²_quad</span>
+          </div>
+          <div class="anova-bar-track">
+            <div class="anova-bar-lin" id="bar-lin" style="width:2%;"></div>
+            <div class="anova-bar-curv" id="bar-curv" style="width:92%;"></div>
+            <div class="anova-bar-sse" id="bar-sse" style="width:6%;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.78rem; flex-wrap:wrap; gap:10px;">
+            <span id="lbl-bar-lin" style="color:var(--accent-amber);">Linear Explained (r²<sub>X,Y</sub>)</span>
+            <span id="lbl-bar-curv" style="color:var(--accent-cyan);">Quadratic Gain (&Delta;R²)</span>
+            <span id="lbl-bar-sse" style="color:var(--accent-rose);">Residual SSE<sub>quad</sub></span>
+          </div>
+        </div>
+
+        <!-- Quantitative Comparison Table -->
+        <div class="data-table-wrapper" id="reg-table-container" style="margin-top:18px;"></div>
+
+        <!-- Custom Dataset Importer -->
+        <div style="margin-top:22px; padding-top:18px; border-top:1px solid var(--border-color);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h3 style="font-size:1rem; color:var(--text-main); font-weight:700;">Custom (X, Y) Dataset Input for Parabolic Regression</h3>
+              <p style="font-size:0.8rem; color:var(--text-muted);">Paste or edit any numeric pairs ("x, y" per line) to compare linear vs. quadratic OLS fits.</p>
+            </div>
+            <button class="btn btn-emerald btn-sm" id="btn-apply-reg-custom">Apply Custom (X, Y) Pairs</button>
+          </div>
+          <textarea class="form-textarea" id="textarea-reg-custom" placeholder="-2, 4&#10;-1, 1&#10;0, 0&#10;1, 1&#10;2, 4"></textarea>
+          <div id="reg-custom-status" style="font-size:0.78rem; color:var(--text-muted); margin-top:6px;"></div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: TECHNICAL SPECIFICATION & FORMAL PAPER -->
+    <!-- ===================================================================== -->
+    <div id="tab-report" class="tab-pane">
+      <article class="report-paper">
+        <div id="report-rendered-markdown">
+          <div style="text-align:center; padding:60px 20px; color:#94a3b8;">
+            <div style="font-size:1.5rem; margin-bottom:12px;">Loading Formal Paper &amp; Mathematical Specification...</div>
+            <p style="font-size:0.85rem;">Rendering Markdown and KaTeX LaTeX formulas...</p>
+          </div>
+        </div>
+      </article>
+    </div>
+
+  </div>
+
+  <!-- Scripts -->
+  <script src="poisson_parabolic_engine.js?v=1"></script>
+  <script src="app_hw9.js?v=1"></script>
+</body>
+</html>
