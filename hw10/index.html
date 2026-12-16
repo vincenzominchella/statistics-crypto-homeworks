@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GBM vs. Ornstein-Uhlenbeck, Multinomial-Poisson Limit &amp; Tail Inequalities &bull; Homework 10</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- KaTeX for formula rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+  <!-- Marked.js for markdown rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Top Hero Header -->
+    <header class="header-hero">
+      <div class="header-top">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div class="brand-badge">
+            <span class="dot"></span> Stochastic Differential Equations, Asymptotic Limits &amp; Concentration Inequalities
+          </div>
+          <span class="meta-tag">Geometric Brownian Motion &bull; Ornstein&ndash;Uhlenbeck &bull; Multinomial &rarr; Poisson &bull; Markov &amp; Chebyshev</span>
+        </div>
+        <div>
+          <a href="../" class="btn btn-secondary btn-sm">
+            &larr; Master Hub Portal
+          </a>
+        </div>
+      </div>
+      <div>
+        <h1 class="hero-title">
+          GBM vs. Ornstein&ndash;Uhlenbeck, Multinomial&ndash;Poisson Limit &amp; Tail Inequalities
+        </h1>
+        <p class="hero-subtitle">
+          Trajectory simulation and structural comparison between Geometric Brownian Motion ($dS_t = \mu S_t dt + \sigma S_t dW_t$) and Mean-Reverting Ornstein&ndash;Uhlenbeck processes ($dX_t = \theta(\mu_{\text{eq}} - X_t)dt + \sigma dW_t$), proof of the Poisson limit of the Multinomial distribution as $n \to \infty$, and analytical proofs of Markov&rsquo;s and Chebyshev&rsquo;s inequalities across discrete and continuous laws.
+        </p>
+      </div>
+    </header>
+
+    <!-- Navigation Hub Tabs -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab-btn active" id="tab-btn-lab" data-target="tab-lab">
+        <span>&fnof;(t, n)</span> Interactive Simulation &amp; Proofs Lab
+      </button>
+      <button class="nav-tab-btn" id="tab-btn-report" data-target="tab-report">
+        <span>&para;</span> Technical Specification &amp; Formal Paper
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: INTERACTIVE LAB -->
+    <!-- ===================================================================== -->
+    <div id="tab-lab" class="tab-pane active">
+
+      <!-- High-Level Metric Stat Cards -->
+      <section class="grid-4" style="margin-bottom:24px;">
+        <div class="stat-card">
+          <span class="stat-label">GBM Terminal Mean E[S<sub>T</sub>]</span>
+          <span class="stat-value" style="color:var(--accent-cyan);" id="stat-gbm-mean">18.22</span>
+          <span class="stat-sub" id="stat-sub-gbm">Median = 13.41 &bull; KS(LogN) = 0.021</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">OU Terminal Mean E[X<sub>T</sub>]</span>
+          <span class="stat-value" style="color:var(--accent-emerald);" id="stat-ou-mean">10.01</span>
+          <span class="stat-sub" id="stat-sub-ou">Stat. SD &sigma;/&radic;(2&theta;) = 1.27 &bull; KS(Norm) = 0.019</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Multinomial &rarr; Poisson TV Dist</span>
+          <span class="stat-value" style="color:var(--accent-amber);" id="stat-tv-dist">0.0318</span>
+          <span class="stat-sub" id="stat-sub-tv">Joint TV = 0.048 &bull; Corr(N<sub>1</sub>, N<sub>2</sub>) = -0.036</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Chebyshev Bound vs. Exact Tail</span>
+          <span class="stat-value" style="color:var(--accent-violet);" id="stat-cheb-ratio">0.0498 &le; 0.2500</span>
+          <span class="stat-sub" id="stat-sub-cheb">k = 2.00&sigma; &bull; Bound 1/k² Strictly Holds</span>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 1: GBM vs ORNSTEIN-UHLENBECK TRAJECTORY COMPARISON -->
+      <!-- =================================================================== -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon cyan">dW</div>
+            <div>
+              <h2 class="card-title">Part 1: Geometric Brownian Motion (GBM) vs. Ornstein&ndash;Uhlenbeck (OU)</h2>
+              <p class="card-subtitle">Exact transition simulation comparing multiplicative exponential growth against additive mean reversion on $[0, T]$.</p>
+            </div>
+          </div>
+          <span class="card-badge badge-cyan" id="badge-sde-summary">M = 600 Paths &bull; T = 5.0</span>
+        </div>
+
+        <div class="grid-4" style="margin-top:8px;">
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-mu-gbm">GBM Drift (&mu;)</label>
+              <span class="card-badge badge-cyan" id="badge-mu-gbm">&mu; = +0.12</span>
+            </div>
+            <input type="range" id="slider-mu-gbm" min="-0.15" max="0.35" step="0.02" value="0.12">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-sigma-gbm">GBM Volatility (&sigma;<sub>GBM</sub>)</label>
+              <span class="card-badge badge-cyan" id="badge-sigma-gbm">&sigma; = 0.35</span>
+            </div>
+            <input type="range" id="slider-sigma-gbm" min="0.05" max="0.90" step="0.05" value="0.35">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-theta">OU Mean-Reversion Speed (&theta;)</label>
+              <span class="card-badge badge-emerald" id="badge-theta">&theta; = 1.50</span>
+            </div>
+            <input type="range" id="slider-theta" min="0.20" max="4.00" step="0.10" value="1.50">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-sigma-ou">OU Diffusion (&sigma;<sub>OU</sub>)</label>
+              <span class="card-badge badge-emerald" id="badge-sigma-ou">&sigma; = 2.20</span>
+            </div>
+            <input type="range" id="slider-sigma-ou" min="0.40" max="5.00" step="0.20" value="2.20">
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:4px;">
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-x0">OU Initial Offset X<sub>0</sub> (Equilibrium &mu;<sub>eq</sub> = 10)</label>
+              <span class="card-badge badge-violet" id="badge-x0">X₀ = 16.0</span>
+            </div>
+            <input type="range" id="slider-x0" min="2.0" max="20.0" step="0.5" value="16.0">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-horizon">Horizon T (Years)</label>
+              <span class="card-badge badge-amber" id="badge-horizon">T = 5.0</span>
+            </div>
+            <input type="range" id="slider-horizon" min="1.0" max="12.0" step="0.5" value="5.0">
+          </div>
+
+          <div class="form-group" style="display:flex; align-items:flex-end;">
+            <button class="btn btn-primary" id="btn-resimulate-sde" style="width:100%;">Resimulate SDE Ensemble (M = 600)</button>
+          </div>
+        </div>
+
+        <!-- Canvases 1A & 1B: Side-by-Side Trajectories -->
+        <div class="grid-2" style="margin-top:12px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">1A. Geometric Brownian Motion Trajectories S<sub>t</sub> (S<sub>0</sub> = 10)</span>
+              <span class="card-badge badge-cyan" id="badge-gbm-drag">Mean vs Median</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-gbm-paths" width="600" height="320"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Solid cyan = theoretical $\mathbb{E}[S_t] = S_0 e^{\mu t}$; dashed amber = theoretical median $S_0 e^{(\mu - \frac{1}{2}\sigma^2)t}$. Notice right-skewed explosive paths!
+            </p>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">1B. Ornstein&ndash;Uhlenbeck Trajectories X<sub>t</sub> (&mu;<sub>eq</sub> = 10)</span>
+              <span class="card-badge badge-emerald" id="badge-ou-halflife">t<sub>1/2</sub> = 0.46</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-ou-paths" width="600" height="320"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Dashed emerald = $\mathbb{E}[X_t] \to \mu_{\text{eq}}$; red dashed envelope = $\mathbb{E}[X_t] \pm 2\sqrt{\operatorname{Var}(X_t)}$ converging to stationary width!
+            </p>
+          </div>
+        </div>
+
+        <!-- Canvases 1C & 1D: Variance Evolution + Terminal Distributions -->
+        <div class="grid-2" style="margin-top:20px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">1C. Variance Dynamics: Exponential Blowup (GBM) vs. Bounded Saturation (OU)</span>
+              <span class="card-badge badge-rose">Stationarity Contrast</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-sde-variance" width="600" height="300"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              GBM variance grows exponentially as $S_0^2 e^{2\mu t}(e^{\sigma^2 t} - 1)$, whereas OU variance plateaus at $\frac{\sigma_{\text{OU}}^2}{2\theta}$.
+            </p>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">1D. Terminal Densities at t = T: Log-Normal (GBM) vs. Gaussian (OU)</span>
+              <span class="card-badge badge-violet">Skewed vs Symmetric</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-sde-terminal" width="600" height="300"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Empirical terminal histograms (M=600) overlaid with exact LogNormal (cyan) and Normal (emerald) theoretical densities.
+            </p>
+          </div>
+        </div>
+
+        <div class="data-table-wrapper" id="sde-table-container" style="margin-top:20px;"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 2: MULTINOMIAL -> POISSON LIMITING DISTRIBUTION -->
+      <!-- =================================================================== -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon amber">&rarr;</div>
+            <div>
+              <h2 class="card-title">Part 2: Multinomial &rarr; Poisson Limit as n &rarr; &infin; (Fixed &lambda;<sub>j</sub> = n p<sub>j</sub>)</h2>
+              <p class="card-subtitle">Verifying marginal convergence $N_1 \xrightarrow{d} \operatorname{Poisson}(\lambda_1)$ and asymptotic independence of rare categories $(N_1, N_2)$.</p>
+            </div>
+          </div>
+          <span class="card-badge badge-amber" id="badge-mult-corr">Corr(N<sub>1</sub>, N<sub>2</sub>) = -0.036 &rarr; 0</span>
+        </div>
+
+        <div class="grid-3" style="margin-top:8px;">
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-mult-n">Number of Multinomial Trials (n)</label>
+              <span class="card-badge badge-cyan" id="badge-mult-n">n = 60</span>
+            </div>
+            <input type="range" id="slider-mult-n" min="10" max="1000" step="5" value="60">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-lam1">Fixed Rate Category 1 (&lambda;<sub>1</sub> = n p<sub>1</sub>)</label>
+              <span class="card-badge badge-amber" id="badge-lam1">&lambda;₁ = 2.5</span>
+            </div>
+            <input type="range" id="slider-lam1" min="0.5" max="6.0" step="0.25" value="2.5">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-lam2">Fixed Rate Category 2 (&lambda;<sub>2</sub> = n p<sub>2</sub>)</label>
+              <span class="card-badge badge-violet" id="badge-lam2">&lambda;₂ = 1.8</span>
+            </div>
+            <input type="range" id="slider-lam2" min="0.5" max="5.0" step="0.25" value="1.8">
+          </div>
+        </div>
+
+        <div class="callout-box warning" id="mult-callout">
+          <div class="callout-title" id="mult-callout-title">Asymptotic Factorization: P(N<sub>1</sub>=k<sub>1</sub>, N<sub>2</sub>=k<sub>2</sub>) &rarr; Poisson(&lambda;<sub>1</sub>) &times; Poisson(&lambda;<sub>2</sub>)</div>
+          <div class="callout-desc" id="mult-callout-desc">Computing exact multinomial vs Poisson PMF...</div>
+        </div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">2A. Exact Multinomial Marginal P(N<sub>1</sub> = k) vs. Poisson(&lambda;<sub>1</sub>)</span>
+              <span class="card-badge badge-cyan" id="badge-tv-marg">TV = 0.0318</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-mult-pmf" width="600" height="310"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Cyan bars = exact Multinomial marginal probability ($p_1 = \lambda_1 / n$); amber dots = limiting $\operatorname{Poisson}(\lambda_1)$ PMF.
+            </p>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">2B. Log-Log Total Variation Convergence Rate O(1/n)</span>
+              <span class="card-badge badge-emerald" id="badge-lecam">Le Cam Bound &lambda;₁²/n</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-mult-tv" width="600" height="310"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Log-log decay of Total Variation distance $d_{\text{TV}}(N_1, \text{Pois}(\lambda_1))$ and Le Cam&rsquo;s upper bound $\lambda_1^2 / n$ as $n$ increases.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 3: MARKOV & CHEBYSHEV INEQUALITIES -->
+      <!-- =================================================================== -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon violet">&le;</div>
+            <div>
+              <h2 class="card-title">Part 3: Markov&rsquo;s &amp; Chebyshev&rsquo;s Inequalities (Continuous &amp; Discrete)</h2>
+              <p class="card-subtitle">Comparing exact tail probability mass against universal distribution-free upper bounds $\mathbb{E}[X]/a$ and $1/k^2$.</p>
+            </div>
+          </div>
+          <span class="card-badge badge-emerald" id="badge-ineq-status">Both Bounds Satisfied</span>
+        </div>
+
+        <div class="grid-3" style="margin-top:8px;">
+          <div class="form-group">
+            <label class="form-label" for="select-ineq-dist">Probability Distribution (Continuous / Discrete)</label>
+            <select class="form-select" id="select-ineq-dist">
+              <option value="exponential">Continuous: Exponential(&lambda; = 1.0)</option>
+              <option value="normal">Continuous: Standard Normal N(0, 1)</option>
+              <option value="pareto">Continuous Heavy-Tail: Pareto(xₘ=1, &alpha;=2.6)</option>
+              <option value="poisson">Discrete: Poisson(&lambda; = 6.0)</option>
+              <option value="extremal_three_point">Discrete Witness: Extremal 3-Point Law (Hits 1/k²!)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-cheb-k">Chebyshev Deviation (k&sigma;)</label>
+              <span class="card-badge badge-violet" id="badge-cheb-k">k = 2.00&sigma; (Bound = 0.2500)</span>
+            </div>
+            <input type="range" id="slider-cheb-k" min="1.10" max="4.50" step="0.05" value="2.0">
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label class="form-label" for="slider-markov-a">Markov Threshold Multiplier (a / E[|X|])</label>
+              <span class="card-badge badge-amber" id="badge-markov-a">a = 2.50&mu; (Bound = 0.4000)</span>
+            </div>
+            <input type="range" id="slider-markov-a" min="1.10" max="5.50" step="0.10" value="2.5">
+          </div>
+        </div>
+
+        <div class="callout-box violet" id="ineq-callout">
+          <div class="callout-title" id="ineq-callout-title">Universal Concentration Bounds</div>
+          <div class="callout-desc" id="ineq-callout-desc">Evaluating tail probabilities...</div>
+        </div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">3A. Density / PMF with Chebyshev Tail Region |Y &minus; &mu;| &ge; k&sigma;</span>
+              <span class="card-badge badge-rose" id="badge-tail-exact">Exact Tail = 0.0498</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-ineq-pdf" width="600" height="310"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Rose shaded region marks the exact tail event $\{|Y - \mu| \ge k\sigma\}$ whose integral/sum is bounded above by $1/k^2$.
+            </p>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.9rem; font-weight:700; color:var(--text-main);">3B. Tail Probability Decay vs. Chebyshev Envelope 1/k²</span>
+              <span class="card-badge badge-violet">Log-Scale Safety Margin</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="canvas-ineq-decay" width="600" height="310"></canvas>
+            </div>
+            <p style="font-size:0.75rem; color:#94a3b8; margin-top:8px;">
+              Amber dashed curve = universal Chebyshev envelope $1/k^2$; cyan curve = true distribution tail probability across $k \in [1.1, 4.5]$.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: TECHNICAL SPECIFICATION & FORMAL PAPER -->
+    <!-- ===================================================================== -->
+    <div id="tab-report" class="tab-pane">
+      <article class="report-paper">
+        <div id="report-rendered-markdown">
+          <div style="text-align:center; padding:60px 20px; color:#94a3b8;">
+            <div style="font-size:1.5rem; margin-bottom:12px;">Loading Formal Paper &amp; Mathematical Specification...</div>
+            <p style="font-size:0.85rem;">Rendering Markdown and KaTeX LaTeX formulas...</p>
+          </div>
+        </div>
+      </article>
+    </div>
+
+  </div>
+
+  <!-- Scripts -->
+  <script src="sde_limit_inequalities_engine.js?v=1"></script>
+  <script src="app_hw10.js?v=1"></script>
+</body>
+</html>
