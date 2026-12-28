@@ -1,0 +1,712 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1.42cm, top=1.55cm, bottom=1.45cm]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{titlesec}
+
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{4pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt minus 1pt}{3pt plus 1pt}
+\linespread{0.91}
+\setlength{\abovedisplayskip}{3.5pt plus 1.5pt minus 1pt}
+\setlength{\belowdisplayskip}{3.5pt plus 1.5pt minus 1pt}
+\setlength{\intextsep}{5pt plus 1.5pt minus 1.5pt}
+\setlength{\floatsep}{5pt plus 1.5pt minus 1.5pt}
+\setlength{\textfloatsep}{6pt plus 1.5pt minus 1.5pt}
+
+% Color palette matching generated figures
+\definecolor{navy}{RGB}{27,54,93}
+\definecolor{steel}{RGB}{43,108,176}
+\definecolor{codebg}{RGB}{246,248,251}
+\definecolor{codeframe}{RGB}{203,213,225}
+\definecolor{muted}{RGB}{90,103,120}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  citecolor=steel,
+  urlcolor=steel,
+  pdftitle={Online Algorithms for Statistical Estimation and Streaming Computation},
+  pdfsubject={Knuth, Kahan, Welford, Chan Parallel Moments, Quantiles, and Applications}
+}
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}\textit{Online Algorithms for Statistical Estimation and Streaming Computation}}
+\fancyhead[R]{\small\color{muted}\thepage}
+\fancyfoot[C]{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+% Clean code listings
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  keywordstyle=\color{navy}\bfseries,
+  commentstyle=\color{muted}\itshape,
+  stringstyle=\color{steel},
+  numbers=left,
+  numberstyle=\tiny\color{muted},
+  numbersep=7pt,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2,
+  aboveskip=6pt,
+  belowskip=6pt,
+  xleftmargin=12pt
+}
+
+\captionsetup{font=footnotesize, labelfont=bf, skip=2.5pt}
+\setlength{\parskip}{1.5pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% =============================================================================
+% TITLE HEADER (Compact Academic Monograph Style — No Wasted Cover Page)
+% =============================================================================
+\begin{center}
+  {\small\scshape\color{steel} Technical Monograph \& Portfolio Synthesis}\\[6pt]
+  {\LARGE\bfseries\color{navy} Online Algorithms for Statistical Estimation and Streaming Computation}\\[5pt]
+  {\large\color{muted} From Knuth and Welford to Compensated Summation, Parallel Higher-Order Moments, Sublinear Sketches, and Real-Time Telemetry}\\[7pt]
+  {\normalsize\bfseries\color{navy} Vincenzo Minchella \quad\textperiodcentered\quad ID: 2340561}\\[6pt]
+  {\small\textbf{Keywords:} Online algorithms; Knuth recurrence; Welford's algorithm; IEEE~754 stability; Kahan--Neumaier summation; Chan parallel merge; P\'ebay higher moments; $P^2$ quantiles; reservoir sampling; streaming telemetry.}
+\end{center}
+\vspace{2pt}
+\noindent\rule{\textwidth}{0.9pt}
+
+\begin{abstract}
+\noindent Classical textbook formulas for descriptive statistics assume static, memory-resident datasets processed in multiple passes under exact real arithmetic. Modern scientific simulation, high-frequency observability telemetry, and cybersecurity monitoring violate all three assumptions: observations arrive continuously in potentially unbounded streams, auxiliary memory is tightly bounded ($O(1)$ or $O(\log n)$), and finite-precision IEEE~754 arithmetic punishes naive algebraic shortcuts with severe \emph{catastrophic cancellation}. This monograph develops a unified theoretical and empirical treatment of \textbf{online statistical algorithms}. Starting from IEEE~754 rounding errors and condition numbers, we derive and analyze first-order recurrences (Knuth's running mean, Kahan and Neumaier compensated summation, and exponentially weighted moving averages), second-order recurrences (Welford's 1962 three-line variance algorithm, West's weighted generalization, and Chan--Golub--LeVeque's parallel tree-merge equations), and higher-order generalizations (P\'ebay--Terriberry central moments, online covariance, Pearson correlation, and rank-one recursive least squares). We then extend the exact framework to approximate sublinear streaming primitives---reservoir sampling (Algorithm~R), Jain--Chlamtac's $P^2$ quantiles, and probabilistic frequency sketches bounded via Markov's inequality. IEEE~754 \texttt{float64} and \texttt{float32} experiments confirm that naive one-pass variance fails completely at mean offset $C = 10^7$ in double precision (92.1\% relative error) and $C = 10^3$ in single precision (230\% error), whereas Welford and parallel Chan maintain relative errors of $6.08 \times 10^{-11}$ and $5.26 \times 10^{-11}$, respectively. Finally, we demonstrate an applied causal streaming anomaly detector combining Welford and adaptive EWMA $z$-scores, and connect these methods directly to the companion interactive web portfolio (HW1--HW10).
+\end{abstract}
+
+\noindent\rule{\textwidth}{0.5pt}
+
+% =============================================================================
+% SECTION 1: INTRODUCTION
+% =============================================================================
+\section{Introduction and the Streaming Computational Model}
+
+Statistical inference and data monitoring traditionally operate in the \emph{batch} (offline) model, where an entire sample $X = (x_1, x_2, \dots, x_n)$ resides in random-access memory before any estimator is computed. In this setting, the natural two-pass algorithm computes the mean $\bar{x}_n = \frac{1}{n}\sum_{i=1}^n x_i$ in a first pass and the corrected sum of squares $M_{2,n} = \sum_{i=1}^n (x_i - \bar{x}_n)^2$ in a second pass. While numerically accurate, the batch paradigm breaks down under three pervasive constraints of modern computing:
+\begin{enumerate}[leftmargin=18pt, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Unbounded or Ephemeral Streams:} Network packets, intrusion-detection logs, financial ticks, and Monte Carlo trajectories may be arbitrarily long ($n \to \infty$) or exceed main memory, allowing only a \emph{single pass} over each observation $x_k$ before it is discarded.
+  \item \textbf{Low-Latency Causal Decisions:} Real-time alerting systems must emit updated estimates $\hat{\theta}_k$ immediately upon observing $x_k$, without buffering future data or re-scanning past records.
+  \item \textbf{Parallel and Distributed Sharding:} Large-scale compute clusters partition observations across $p$ independent workers; global estimators must be reconstructed by \emph{merging} compact per-worker summaries rather than shuffling raw records across a network.
+\end{enumerate}
+
+\begin{definition}[Online Streaming Algorithm]
+An \emph{online (one-pass) statistical algorithm} processes a sequence $x_1, x_2, \dots$ sequentially while maintaining a compact state vector $\mathcal{S}_k \in \mathbb{R}^d$ updated via a deterministic (or randomized) transition function $\mathcal{S}_k = \Phi(\mathcal{S}_{k-1}, x_k)$ in $O(1)$ amortized time (or $O(\log n)$ for mergeable trees) and emitting an estimate $\hat{\theta}_k = \Psi(\mathcal{S}_k)$. When a binary associative operator $\oplus$ exists such that $\mathcal{S}_{A \cup B} = \mathcal{S}_A \oplus \mathcal{S}_B$, the summary is \emph{fully mergeable} and supports arbitrary MapReduce or SIMD tree reductions.
+\end{definition}
+
+Table~\ref{tab:taxonomy} summarizes the algorithmic landscape examined throughout this monograph, contrasting time complexity, auxiliary space, numerical stability, and mergeability across exact and approximate streaming families.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Taxonomy of batch, online exact, parallel mergeable, and approximate streaming algorithms.}
+  \label{tab:taxonomy}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Algorithm / Primitive} & \textbf{Passes} & \textbf{Aux. Space} & \textbf{Numerical Stability} & \textbf{Mergeable} \\
+    \midrule
+    Naive One-Pass Variance & 1 & $O(1)$ & Poor ($O(\kappa^2 \epsilon_{\mathrm{mach}})$) & Yes (unstable) \\
+    Two-Pass Centered Variance & 2 & $O(n)^{*}$ & Excellent ($O(\kappa \epsilon_{\mathrm{mach}})$) & No (batch) \\
+    Knuth / Welford (1962) & 1 & $O(1)$ & High ($O(\kappa \epsilon_{\mathrm{mach}})$) & Via Chan (1979) \\
+    Kahan / Neumaier Summation & 1 & $O(1)$ & Near-exact ($O(\epsilon_{\mathrm{mach}})$) & Partial \\
+    Chan--Golub--LeVeque Tree (1979) & 1 & $O(\log n)$ & $O(\kappa u \log n)$ (conjectured) & Yes (exact arith.) \\
+    P\'ebay--Terriberry Moments (2007--2008) & 1 & $O(r)$ & High (order $r$) & Yes (parallel) \\
+    EWMA Mean \& Variance & 1 & $O(1)$ & High (adaptive) & Non-associative \\
+    Reservoir Sampling (Alg.~R) & 1 & $O(k)$ & Exact uniform $k/n$ & Weighted merge \\
+    Jain--Chlamtac $P^2$ Quantile (1985) & 1 & $O(1)$ & Heuristic approx. & No (single-stream) \\
+    Count--Min Sketch (2005) & 1 & $O(\frac{1}{\varepsilon}\ln\frac{1}{\delta})$ & Markov-bounded $(\varepsilon,\delta)$ & Yes (linear) \\
+    \bottomrule
+  \end{tabular}
+  \\[2pt]{\scriptsize $^{*}O(n)$ assumes a non-replayable stream that must be buffered; with replayable data, auxiliary space is $O(1)$.}
+\end{table}
+
+% =============================================================================
+% SECTION 2: FLOATING-POINT ARITHMETIC & CONDITIONING
+% =============================================================================
+\section{Mathematical Foundations: IEEE~754 Arithmetic and Condition Numbers}
+
+To appreciate why Knuth's and Welford's recurrences are essential rather than merely convenient, we must analyze estimation under finite-precision floating-point arithmetic.
+
+\subsection{The IEEE~754 Standard Model}
+
+In binary IEEE~754 floating-point arithmetic with $t$ significand bits (specifically $t = 24$ for \texttt{float32} single precision and $t = 53$ for \texttt{float64} double precision), every elementary arithmetic operation $\circ \in \{+, -, \times, /\}$ satisfies the standard rounding model \cite{higham2002}:
+\begin{equation}
+  \mathrm{fl}(a \circ b) = (a \circ b)(1 + \delta), \qquad |\delta| \le u = \frac{1}{2}\epsilon_{\mathrm{mach}} = 2^{-t}.
+\end{equation}
+Here $u$ is the \emph{unit roundoff} and $\epsilon_{\mathrm{mach}} = 2^{1-t}$ is the machine epsilon:
+\begin{itemize}[leftmargin=18pt, itemsep=1pt, topsep=2pt]
+  \item \textbf{Single precision (\texttt{float32}):} $\epsilon_{\mathrm{mach}} = 2^{-23} \approx 1.19 \times 10^{-7}$ ($\approx 7.2$ decimal digits).
+  \item \textbf{Double precision (\texttt{float64}):} $\epsilon_{\mathrm{mach}} = 2^{-52} \approx 2.22 \times 10^{-16}$ ($\approx 15.9$ decimal digits).
+\end{itemize}
+
+While multiplication and division preserve relative accuracy up to a factor of $1 + \delta$, \textbf{subtraction of nearly equal quantities} causes \emph{catastrophic cancellation}: if $a$ and $b$ carry rounding errors $\delta a$ and $\delta b$ of absolute size $O(u|a|)$, then their difference $a - b$ retains the same absolute error $O(u|a|)$, inflating the \emph{relative} error by the amplification factor $\frac{|a|}{|a - b|}$.
+
+\subsection{Condition Number of the Sample Variance}
+
+Following Chan, Golub, and LeVeque \cite{chan1983}, define the \textbf{condition number} of computing the corrected sum of squares $M_2 = \sum_{i=1}^n (x_i - \bar{x})^2$ on a dataset $x = (x_1, \dots, x_n)$:
+\begin{equation}
+  \kappa(x) = \frac{\|x\|_2}{\sqrt{M_2}} = \sqrt{1 + \frac{n \bar{x}^2}{M_2}} = \sqrt{1 + \frac{\bar{x}^2}{s^2 \cdot \frac{n-1}{n}}}.
+  \label{eq:cond-number}
+\end{equation}
+Intuitively, $\kappa(x) \approx |\bar{x}| / s$ measures the inverse coefficient of variation: when observations hover around a large baseline offset $C$ with modest spread $s$ (e.g., Unix timestamps around $1.7 \times 10^9$ with millisecond jitter, or sensor voltages around $10^6\,\mu\text{V}$ with $1\,\mu\text{V}$ noise), $\kappa(x) \gg 1$ and the variance problem itself is ill-conditioned.
+
+\begin{theorem}[Catastrophic Cancellation in Naive One-Pass Variance]
+\label{thm:naive-cancellation}
+Consider the textbook shortcut formula
+\begin{equation}
+  \widehat{M}_2^{\mathrm{naive}} = \sum_{i=1}^n x_i^2 - \frac{1}{n}\left(\sum_{i=1}^n x_i\right)^2.
+\end{equation}
+In IEEE~754 arithmetic with unit roundoff $u$, the worst-case relative error obeys
+\begin{equation}
+  \frac{\big|\widehat{M}_2^{\mathrm{naive}} - M_2\big|}{M_2} \;\lesssim\; c_n \, \kappa(x)^2 \, u,
+\end{equation}
+where $c_n$ grows at least linearly with $n$. Ignoring the $n$-dependent constant $c_n$, breakdown is expected around $\kappa(x) \approx u^{-1/2}$ ($\approx 10^{3.5}$ in \texttt{float32}, $\approx 10^8$ in \texttt{float64}); the actual threshold also depends on $n$.
+\end{theorem}
+
+\begin{proof}
+Let $S_1 = \sum_{i=1}^n x_i$ and $S_2 = \sum_{i=1}^n x_i^2$. In floating-point arithmetic, accumulating $S_2$ incurs rounding errors bounded by $O(n u S_2)$. Because $S_2 = M_2 + \frac{S_1^2}{n} = \kappa(x)^2 M_2$, the absolute rounding error in $\mathrm{fl}(S_2)$ alone is of magnitude $O(n u \kappa(x)^2 M_2)$. Upon subtracting the nearly identical term $\mathrm{fl}(S_1^2/n) \approx (\kappa(x)^2 - 1)M_2$, the signal $M_2$ survives while the absolute error remains $O(n u \kappa(x)^2 M_2)$. Dividing by $M_2$ yields a relative error proportional to $n \kappa(x)^2 u$. In particular, when $\mathrm{fl}(S_1^2/n)$ rounds slightly above $\mathrm{fl}(S_2)$, the naive formula even outputs a mathematically impossible \emph{negative} variance.
+\end{proof}
+
+By contrast, centered algorithms avoid squaring the baseline offset $\bar{x}$, reducing the dependence on $\kappa$ from \emph{quadratic} ($\kappa^2$) to \emph{linear} ($\kappa$)---effectively \textbf{doubling the usable dynamic range in decimal digits}:
+\begin{itemize}[leftmargin=18pt, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Naive one-pass:} $O(n \kappa^2 u)$ — ignoring $c_n$, breakdown is expected around $\kappa \approx u^{-1/2}$ ($10^8$ in \texttt{float64}, $10^{3.5}$ in \texttt{float32}); the actual threshold also depends on $n$.
+  \item \textbf{Two-pass centered:} $O(n u + n^2 \kappa^2 u^2)$ — accurate when $n u$ and $n \kappa u$ are both small ($O(n)$ space assumes a non-replayable stream that must be buffered; $O(1)$ if replayable).
+  \item \textbf{Welford (1962) online:} $O(n \kappa u)$ first-order sensitivity in single pass and $O(1)$ space \cite{chan1983}.
+  \item \textbf{Chan--Golub--LeVeque pairwise tree:} Chan et al.~\cite{chan1983} conjecture, with experimental support, a relative error of order $\kappa u \log n$ for the pairwise algorithm, compared with $n\kappa u$ for updating.
+\end{itemize}
+
+% =============================================================================
+% SECTION 3: FIRST-ORDER ONLINE RECURRENCES
+% =============================================================================
+\section{First-Order Online Recurrences: Knuth, Kahan, and EWMA}
+
+Before computing spread or skewness, one must first track location ($\sum x_i$ and $\bar{x}_k$) stably across potentially millions of updates.
+
+\subsection{Knuth's Running Mean Recurrence}
+
+For $k \ge 1$, the arithmetic mean $\bar{x}_k = \frac{1}{k}\sum_{i=1}^k x_i$ satisfies
+\begin{equation}
+  \bar{x}_k = \frac{(k-1)\bar{x}_{k-1} + x_k}{k} = \frac{k\bar{x}_{k-1} - \bar{x}_{k-1} + x_k}{k} = \bar{x}_{k-1} + \frac{x_k - \bar{x}_{k-1}}{k},
+  \label{eq:knuth-mean}
+\end{equation}
+with base case $\bar{x}_0 = 0$. Popularized by Knuth in \emph{The Art of Computer Programming}, Vol.~2 \cite{knuth1997}, Eq.~\eqref{eq:knuth-mean} confers two decisive advantages over maintaining a raw sum $S_k = S_{k-1} + x_k$ and dividing at the end:
+\begin{enumerate}[leftmargin=18pt, itemsep=1pt, topsep=2pt]
+  \item \textbf{Overflow immunity:} For bounded data $x_i \in [a, b]$, the state $\bar{x}_k$ always stays within $[a, b]$ regardless of stream length $k$, whereas $S_k = O(k)$ can overflow fixed-width registers.
+  \item \textbf{Reduced magnitude mismatch:} In the innovation term $\delta_k = x_k - \bar{x}_{k-1}$, operands are of comparable scale rather than adding a small $x_k$ to a massive running total $S_{k-1}$.
+\end{enumerate}
+
+Nevertheless, as $k$ grows very large ($k \gg 10^6$), the increment $\delta_k / k$ shrinks by $1/k$ relative to $\bar{x}_{k-1}$, eventually causing \emph{stagnation} if precision is low (e.g., in \texttt{float32} when $k > 2^{24}$). Compensating the mean updates can mitigate this drift.
+
+\subsection{Compensated Summation: Kahan (1965) and Neumaier (1974)}
+
+William Kahan \cite{kahan1965} observed that the rounding error incurred when adding a small quantity $y$ to a larger accumulator $s$ can be \emph{recovered exactly} in floating-point arithmetic via the identity $c = (\mathrm{fl}(s + y) - s) - y$ (assuming $|s| \ge |y|$). Subtracting $c$ from the next summand feeds lost low-order bits back into the sum.
+
+\begin{lstlisting}[language=Python, caption={Comparison of Kahan (1965) and Neumaier (1974) compensated summation in $O(1)$ space.}]
+def kahan_sum(stream):
+    s = 0.0; c = 0.0                  # s: running sum, c: lost low-order bits
+    for x in stream:
+        y = x - c                     # apply compensation from previous step
+        t = s + y                     # large s + small y may lose low bits of y
+        c = (t - s) - y               # recover negative rounding residual
+        s = t
+    return s
+
+def neumaier_sum(stream):
+    s = 0.0; c = 0.0                  # c accumulates signed correction directly
+    for x in stream:
+        t = s + x
+        if abs(s) >= abs(x):
+            c += (s - t) + x          # lost low bits of x
+        else:
+            c += (x - t) + s          # lost low bits of s (handles large spikes!)
+        s = t
+    return s + c
+\end{lstlisting}
+
+\begin{theorem}[Error Bound for Kahan Compensated Summation]
+\label{thm:kahan-bound}
+For $n$ floating-point numbers $x_1, \dots, x_n$ with unit roundoff $u$ satisfying $n u \le 1$, Kahan's algorithm computes $\hat{S}_n$ with backward error \cite{higham2002}:
+\begin{equation}
+  \left|\hat{S}_n - \sum_{i=1}^n x_i\right| \le \big(2u + O(n u^2)\big) \sum_{i=1}^n |x_i|.
+\end{equation}
+Thus the leading error term is \emph{independent of $n$}, in sharp contrast to naive recursive summation ($O(n u)\sum|x_i|$) and pairwise summation ($O(u \log n)\sum|x_i|$).
+\end{theorem}
+
+\textbf{Kahan's Blind Spot and Neumaier's Fix:} Kahan's formula assumes $|s| \ge |y|$ at every step. When a huge positive outlier is followed by small values and then canceled by an equal negative outlier---for instance, the sequence $[1,\, 10^{16},\, 1,\, -10^{16}]$---Kahan loses the low-order terms in the step where $|x| \gg |s|$, returning $0.0$ instead of $2.0$. Arnold Neumaier \cite{neumaier1974} eliminated this failure mode by branching on $\mathrm{abs}(s) \ge \mathrm{abs}(x)$ and storing the residual in a separate signed accumulator $c$ added only once at the end. Remarkably, Python~3.12 adopted Neumaier summation internally for its built-in \texttt{sum()} function for precisely this reason.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.74\textwidth]{figures/fig1_summation_drift.pdf}
+  \caption{Empirical summation accuracy in IEEE~754 \texttt{float64}. (a) Relative error versus stream length $n$ on i.i.d.\ $\mathrm{Uniform}[1,2]$ data against exact \texttt{math.fsum} reference: naive accumulation drifts linearly as $O(n\epsilon_{\mathrm{mach}})$, pairwise tree summation grows slowly as $O(\epsilon_{\mathrm{mach}}\log n)$, while both Kahan and Neumaier remain locked near the machine epsilon floor ($2.22 \times 10^{-16}$). (b) On the adversarial spike sequence $[1, 10^{16}, 1, -10^{16}]$, both naive loop summation and Kahan collapse to $0.0$, whereas Neumaier recovers the exact sum $2.0$.}
+  \label{fig:summation}
+\end{figure}
+
+\subsection{Exponentially Weighted Moving Average (EWMA) for Non-Stationary Streams}
+
+Both Knuth's recurrence ($\bar{x}_k = (1 - \frac{1}{k})\bar{x}_{k-1} + \frac{1}{k} x_k$) and Welford's algorithm weight every historical observation equally ($w_i = 1/k$), making them optimal for \emph{stationary} processes. When stream statistics drift over time (e.g., diurnal network traffic or regime shifts), replacing the vanishing step size $\eta_k = 1/k$ with a constant forgetting factor $\alpha \in (0, 1]$ yields the \textbf{Exponentially Weighted Moving Average (EWMA)} and corresponding variance update:
+\begin{equation}
+  \mu_k = (1 - \alpha)\mu_{k-1} + \alpha x_k = \mu_{k-1} + \alpha \delta_k, \qquad \delta_k = x_k - \mu_{k-1},
+\end{equation}
+\begin{equation}
+  \sigma_k^2 = (1 - \alpha)\big(\sigma_{k-1}^2 + \alpha \delta_k^2\big).
+  \label{eq:ewma-var}
+\end{equation}
+Unrolling the recursion reveals geometrically decaying weights $w_{k-j} = \alpha(1-\alpha)^j$, whose effective window length (matching the variance of an equal-weight moving average of length $N_{\mathrm{eff}}$) is
+\begin{equation}
+  \sum_{j=0}^\infty \big(\alpha(1-\alpha)^j\big)^2 = \frac{\alpha}{2 - \alpha} = \frac{1}{N_{\mathrm{eff}}} \;\implies\; N_{\mathrm{eff}} = \frac{2 - \alpha}{\alpha}.
+\end{equation}
+For example, $\alpha = 0.05$ tracks roughly the most recent $N_{\mathrm{eff}} = 39$ observations while storing just two scalar variables $(\mu_k, \sigma_k^2)$.
+
+% =============================================================================
+% SECTION 4: SECOND-ORDER ONLINE ALGORITHMS (WELFORD, WEST, CHAN)
+% =============================================================================
+\section{Second-Order Online Algorithms: Welford, West, and Chan et al.}
+
+We now derive the centerpiece of online variance estimation: B.~P.~Welford's 1962 recurrence \cite{welford1962}, followed by its weighted (West, 1979) and parallel mergeable (Chan--Golub--LeVeque, 1979) extensions.
+
+\subsection{Complete Derivation of Welford's Recurrence Formulas}
+
+Define the corrected sum of squared deviations after $k$ observations:
+\begin{equation}
+  M_{2,k} \equiv SS_k = \sum_{i=1}^k (x_i - \bar{x}_k)^2, \qquad M_{2,0} = M_{2,1} = 0.
+\end{equation}
+
+\begin{theorem}[Welford's Recurrence, 1962]
+\label{thm:welford}
+For every $k \ge 1$, letting $\delta_k = x_k - \bar{x}_{k-1}$ and $\delta_k' = x_k - \bar{x}_k$ after updating $\bar{x}_k = \bar{x}_{k-1} + \delta_k / k$, the sum of squares satisfies the exact algebraic identity:
+\begin{equation}
+  M_{2,k} = M_{2,k-1} + \frac{k - 1}{k}(x_k - \bar{x}_{k-1})^2 = M_{2,k-1} + (x_k - \bar{x}_{k-1})(x_k - \bar{x}_k) = M_{2,k-1} + \delta_k \delta_k'.
+  \label{eq:welford-m2}
+\end{equation}
+Moreover, for $k \ge 2$, the unbiased sample variance is $s_k^2 = M_{2,k}/(k-1)$, satisfying the direct variance recurrence:
+\begin{equation}
+  s_k^2 = \frac{k-2}{k-1}\,s_{k-1}^2 + \frac{(x_k - \bar{x}_{k-1})^2}{k}.
+  \label{eq:welford-var}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Separate the $k$-th term from $M_{2,k}$ and insert $\pm \bar{x}_{k-1}$ inside the remaining sum:
+\begin{align}
+  M_{2,k} &= \sum_{i=1}^{k-1} \big[(x_i - \bar{x}_{k-1}) - (\bar{x}_k - \bar{x}_{k-1})\big]^2 + (x_k - \bar{x}_k)^2 \nonumber \\
+          &= \underbrace{\sum_{i=1}^{k-1} (x_i - \bar{x}_{k-1})^2}_{M_{2,k-1}} - 2(\bar{x}_k - \bar{x}_{k-1})\underbrace{\sum_{i=1}^{k-1}(x_i - \bar{x}_{k-1})}_{=\,0} + (k-1)(\bar{x}_k - \bar{x}_{k-1})^2 + (x_k - \bar{x}_k)^2.
+\end{align}
+The cross term vanishes identically by definition of $\bar{x}_{k-1}$. From Knuth's recurrence \eqref{eq:knuth-mean}, $\bar{x}_k - \bar{x}_{k-1} = \frac{\delta_k}{k}$, and consequently
+\begin{equation}
+  \delta_k' = x_k - \bar{x}_k = (x_k - \bar{x}_{k-1}) - (\bar{x}_k - \bar{x}_{k-1}) = \delta_k - \frac{\delta_k}{k} = \frac{k-1}{k}\,\delta_k.
+  \label{eq:delta-prime}
+\end{equation}
+Substituting both relations into the remaining two terms yields
+\begin{equation}
+  M_{2,k} - M_{2,k-1} = (k-1)\frac{\delta_k^2}{k^2} + \frac{(k-1)^2}{k^2}\delta_k^2 = \frac{(k-1)\big[1 + (k-1)\big]}{k^2}\delta_k^2 = \frac{k-1}{k}\delta_k^2.
+\end{equation}
+Finally, applying \eqref{eq:delta-prime} replaces $\frac{k-1}{k}\delta_k^2 = \delta_k \cdot \big(\frac{k-1}{k}\delta_k\big) = \delta_k \delta_k'$, proving \eqref{eq:welford-m2}. Dividing \eqref{eq:welford-m2} by $(k-1)$ for $k \ge 2$ and substituting $M_{2,k-1} = (k-2)s_{k-1}^2$ produces \eqref{eq:welford-var}.
+\end{proof}
+
+\textbf{Unbiasedness and Non-Negativity:} Notice why Eq.~\eqref{eq:welford-m2} is remarkably stable in finite precision. Because $\delta_k$ and $\delta_k' = \frac{k-1}{k}\delta_k$ always share the \emph{exact same sign}, the product $\delta_k \delta_k' \ge 0$ is guaranteed non-negative at every single update step. Therefore, Welford's algorithm \textbf{can never output a negative variance}, even under extreme offset $\kappa(x) \gg 10^{10}$. Furthermore, for i.i.d.\ observations with mean $\mu$ and variance $\sigma^2$, the algebraic equivalence to $\sum (x_i - \bar{x}_k)^2$ guarantees Bessel's exact unbiasedness $\mathbb{E}[s_k^2] = \frac{1}{k-1}\mathbb{E}[M_{2,k}] = \sigma^2$ for every finite $k \ge 2$.
+
+\begin{lstlisting}[language=Python, caption={Welford's online algorithm: exact core logic fits in 3 lines (lines 4--6).}]
+def welford_update(n, mean, m2, x):
+    n += 1
+    # --- Core 3-line Welford recurrence ---
+    delta = x - mean
+    mean += delta / n
+    m2 += delta * (x - mean)
+    return n, mean, m2
+\end{lstlisting}
+
+\subsection{West's Weighted Online Variance (1979)}
+
+In importance sampling, histogram compression, and reliability-weighted sensor fusion, each observation $x_k$ carries a positive weight $w_k > 0$. Defining cumulative weight $W_k = \sum_{i=1}^k w_i$, weighted mean $\bar{x}_k = \frac{1}{W_k}\sum_{i=1}^k w_i x_i$, and weighted sum of squares $M_{2,k} = \sum_{i=1}^k w_i (x_i - \bar{x}_k)^2$, D.~H.~D.~West \cite{west1979} proved the exact weighted generalization:
+\begin{equation}
+  W_k = W_{k-1} + w_k, \qquad \delta_k = x_k - \bar{x}_{k-1}, \qquad \bar{x}_k = \bar{x}_{k-1} + \frac{w_k}{W_k}\,\delta_k, \qquad M_{2,k} = M_{2,k-1} + \frac{w_k W_{k-1}}{W_k}\,\delta_k^2.
+\end{equation}
+Using $\delta_k' = x_k - \bar{x}_k = \frac{W_{k-1}}{W_k}\delta_k$, the update simplifies symmetrically to $M_{2,k} = M_{2,k-1} + w_k \delta_k \delta_k'$. Depending on weight semantics, two unbiased variance normalizations exist:
+\begin{itemize}[leftmargin=18pt, itemsep=1pt, topsep=2pt]
+  \item \textbf{Frequency weights} (counts summing to total sample size $W_k$): $s_{\mathrm{freq}}^2 = \frac{M_{2,k}}{W_k - 1}$.
+  \item \textbf{Reliability weights} (non-negative confidence weights): $s_{\mathrm{rel}}^2 = \frac{M_{2,k}}{W_k - \frac{1}{W_k}\sum_{i=1}^k w_i^2}$ (tracking $W_{2,k} = W_{2,k-1} + w_k^2$ online).
+\end{itemize}
+
+\subsection{Chan, Golub, and LeVeque's Parallel Merging Formula (1979)}
+
+Welford's recurrence processes one element at a time ($n_B = 1$). To parallelize across multi-core CPUs, GPUs, or distributed MapReduce clusters, Chan, Golub, and LeVeque \cite{chan1979} derived the merge operator (associative in exact arithmetic) combining two arbitrary disjoint shards $A = (n_A, \bar{x}_A, M_{2,A})$ and $B = (n_B, \bar{x}_B, M_{2,B})$.
+
+\begin{theorem}[Parallel Variance Merging, Chan--Golub--LeVeque 1979]
+\label{thm:chan-merge}
+Let $A$ and $B$ be disjoint datasets with combined size $n = n_A + n_B$ and centroid gap $\delta = \bar{x}_B - \bar{x}_A$. The exact combined mean and corrected sum of squares are:
+\begin{equation}
+  \bar{x}_{A \cup B} = \bar{x}_A + \delta\,\frac{n_B}{n} = \frac{n_A \bar{x}_A + n_B \bar{x}_B}{n}, \qquad M_{2, A \cup B} = M_{2,A} + M_{2,B} + \delta^2\,\frac{n_A n_B}{n}.
+  \label{eq:chan-merge}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Splitting $M_{2,A \cup B}$ across $A$ and $B$ and centering each sum around its own shard mean:
+\begin{align}
+  M_{2,A \cup B} &= \sum_{i \in A} \big[(x_i - \bar{x}_A) - (\bar{x}_{A\cup B} - \bar{x}_A)\big]^2 + \sum_{j \in B} \big[(x_j - \bar{x}_B) - (\bar{x}_{A\cup B} - \bar{x}_B)\big]^2 \nonumber \\
+                 &= M_{2,A} + M_{2,B} + n_A(\bar{x}_{A\cup B} - \bar{x}_A)^2 + n_B(\bar{x}_{A\cup B} - \bar{x}_B)^2,
+\end{align}
+since both internal cross terms vanish. Substituting $\bar{x}_{A\cup B} - \bar{x}_A = \frac{n_B}{n}\delta$ and $\bar{x}_{A\cup B} - \bar{x}_B = -\frac{n_A}{n}\delta$ gives:
+\begin{equation}
+  n_A\frac{n_B^2}{n^2}\delta^2 + n_B\frac{n_A^2}{n^2}\delta^2 = \frac{n_A n_B (n_B + n_A)}{n^2}\delta^2 = \frac{n_A n_B}{n}\delta^2.
+\end{equation}
+Notice that setting $n_A = k - 1$, $n_B = 1$, $\bar{x}_B = x_k$, and $M_{2,B} = 0$ recovers Welford's Eq.~\eqref{eq:welford-m2} identically!
+\end{proof}
+
+\textbf{Binary Tree Reduction Benefit:} Even on a \emph{single} machine, partitioning a stream into balanced chunks merged in a binary tree (depth $\lceil \log_2(n/b)\rceil$, auxiliary stack $O(\log n)$) balances $n_A \approx n_B$ at every merge. Chan et al.~\cite{chan1983} conjecture, with experimental support, a relative error of order $\kappa u \log n$ for the pairwise algorithm, compared with $n\kappa u$ for updating, while enabling $O(\log p)$ parallel aggregation across $p$ distributed nodes. The merge is associative in exact arithmetic; floating-point results may differ slightly with merge order.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.74\textwidth]{figures/fig2_cancellation_benchmark.pdf}
+  \caption{Catastrophic cancellation stress test on $X_i = Z_i + C$ ($Z_i \sim \mathcal{N}(0,1)$, exact variance $s^2 = 0.993134$). (a) In IEEE~754 \texttt{float64} ($n = 10{,}000$), naive one-pass variance crosses 92.1\% relative error at $C = 10^7$ and explodes to $401{,}000\%$ error at $C = 10^9$ (reporting $3984.99$ instead of $0.9931$), whereas Welford, Chan tree merge, and shifted one-pass stay accurate to $8$--$10$ significant digits. (b) In \texttt{float32} ($n = 2{,}000$), naive breakdown occurs already at $C = 10^3$ (230\% error), while Welford preserves relative error $5.15 \times 10^{-6}$.}
+  \label{fig:cancellation}
+\end{figure}
+
+% =============================================================================
+% SECTION 5: HIGHER-ORDER MOMENTS, COVARIANCE & ONLINE REGRESSION
+% =============================================================================
+\section{Generalization to Higher Moments, Covariance, and Online Regression}
+
+Modern analytics rarely stops at mean and variance: detecting heavy tails, distributional asymmetry, and linear dependence requires third- and fourth-order central moments alongside bivariate cross-moments.
+
+\subsection{P\'ebay (2008) and Terriberry (2007) Higher-Order Moment Recurrences}
+
+Define the $r$-th central moment sum $M_{r,k} = \sum_{i=1}^k (x_i - \bar{x}_k)^r$. Expanding $(x_i - \bar{x}_k)^r = \big[(x_i - \bar{x}_{k-1}) - \frac{\delta_k}{k}\big]^r$ by the binomial theorem and collecting terms yields the exact P\'ebay--Terriberry recurrences \cite{pebay2008, terriberry2007}. Writing $\delta = x_k - \bar{x}_{k-1}$, $\delta_k = \delta / k$, and $\tau = \delta \delta_k (k - 1) = \frac{k-1}{k}\delta^2$:
+\begin{align}
+  M_{4,k} &= M_{4,k-1} + \tau \delta_k^2 (k^2 - 3k + 3) + 6 \delta_k^2 M_{2,k-1} - 4 \delta_k M_{3,k-1}, \label{eq:pebay-m4} \\
+  M_{3,k} &= M_{3,k-1} + \tau \delta_k (k - 2) - 3 \delta_k M_{2,k-1}, \label{eq:pebay-m3} \\
+  M_{2,k} &= M_{2,k-1} + \tau, \label{eq:pebay-m2} \\
+  \bar{x}_k &= \bar{x}_{k-1} + \delta_k.
+\end{align}
+Crucially, the updates must execute in \textbf{descending order} ($M_4$, then $M_3$, then $M_2$, then $\bar{x}$) so each higher moment references the \emph{prior} values $M_{2,k-1}, M_{3,k-1}$. Sample skewness and excess kurtosis are emitted in $O(1)$ time as:
+\begin{equation}
+  g_{1,k} = \sqrt{k}\,\frac{M_{3,k}}{M_{2,k}^{3/2}}, \qquad g_{2,k} = k\,\frac{M_{4,k}}{M_{2,k}^2} - 3.
+\end{equation}
+Just like Chan's variance merge, P\'ebay \cite{pebay2008} generalized \eqref{eq:pebay-m4}--\eqref{eq:pebay-m2} to merge two arbitrary disjoint shards $A, B$ with $n = n_A + n_B$ and $\delta = \bar{x}_B - \bar{x}_A$:
+\begin{align}
+  M_{3, A\cup B} &= M_{3,A} + M_{3,B} + \delta^3 \frac{n_A n_B (n_A - n_B)}{n^2} + 3\frac{\delta}{n}\big(n_A M_{2,B} - n_B M_{2,A}\big), \\
+  M_{4, A\cup B} &= M_{4,A} + M_{4,B} + \delta^4 \frac{n_A n_B (n_A^2 - n_A n_B + n_B^2)}{n^3} \nonumber \\
+                 &\quad + 6\frac{\delta^2}{n^2}\big(n_A^2 M_{2,B} + n_B^2 M_{2,A}\big) + 4\frac{\delta}{n}\big(n_A M_{3,B} - n_B M_{3,A}\big).
+\end{align}
+
+\subsection{Online Covariance, Pearson Correlation, and Recursive Least Squares}
+
+For a bivariate stream $(x_1, y_1), (x_2, y_2), \dots$, let the comoment be $C_k = \sum_{i=1}^k (x_i - \bar{x}_k)(y_i - \bar{y}_k)$. Applying the same centering derivation as Theorem~\ref{thm:welford}:
+\begin{equation}
+  C_k = C_{k-1} + \frac{k-1}{k}(x_k - \bar{x}_{k-1})(y_k - \bar{y}_{k-1}) = C_{k-1} + (x_k - \bar{x}_{k-1})(y_k - \bar{y}_k).
+  \label{eq:online-cov}
+\end{equation}
+Although Eq.~\eqref{eq:online-cov} appears asymmetric (mixing the \emph{old} mean $\bar{x}_{k-1}$ with the \emph{new} mean $\bar{y}_k$), substituting $y_k - \bar{y}_k = \frac{k-1}{k}(y_k - \bar{y}_{k-1})$ reveals exact symmetry: $C_k - C_{k-1} = (x_k - \bar{x}_k)(y_k - \bar{y}_{k-1})$ gives the identical result! Tracking $(n, \bar{x}_k, \bar{y}_k, M_{2,X,k}, M_{2,Y,k}, C_k)$ yields live:
+\begin{itemize}[leftmargin=18pt, itemsep=1pt, topsep=2pt]
+  \item \textbf{Unbiased sample covariance:} $\operatorname{Cov}_k(X, Y) = C_k / (k - 1)$,
+  \item \textbf{Pearson correlation:} $r_k = C_k / \sqrt{M_{2,X,k} M_{2,Y,k}} \in [-1, 1]$ (guaranteed by Cauchy--Schwarz, cf.\ HW9),
+  \item \textbf{Dual OLS regression lines (cf.\ HW8):} $b_{Y|X,k} = C_k / M_{2,X,k}$ and $b_{X|Y,k} = C_k / M_{2,Y,k}$, verifying $r_k = \operatorname{sgn}(b_{Y|X,k})\sqrt{b_{Y|X,k} b_{X|Y,k}}$ online at every step!
+\end{itemize}
+
+For multivariate linear regression $\hat{y}_k = \mathbf{x}_k^\top \boldsymbol{\beta}$ with design vector $\mathbf{x}_k \in \mathbb{R}^d$, \textbf{Recursive Least Squares (RLS)} maintains the inverse Gram matrix $\mathbf{P}_k = (\mathbf{X}_k^\top \mathbf{X}_k)^{-1}$ via the Sherman--Morrison rank-one identity in $O(d^2)$ time per observation:
+\begin{equation}
+  \mathbf{K}_k = \frac{\mathbf{P}_{k-1}\mathbf{x}_k}{1 + \mathbf{x}_k^\top \mathbf{P}_{k-1}\mathbf{x}_k}, \qquad \boldsymbol{\beta}_k = \boldsymbol{\beta}_{k-1} + \mathbf{K}_k (y_k - \mathbf{x}_k^\top \boldsymbol{\beta}_{k-1}), \qquad \mathbf{P}_k = \big(\mathbf{I} - \mathbf{K}_k \mathbf{x}_k^\top\big)\mathbf{P}_{k-1}.
+\end{equation}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.74\textwidth]{figures/fig3_higher_moments_cov.pdf}
+  \caption{Online convergence of higher-order central moments and bivariate association. (a) P\'ebay--Terriberry recurrences on an $\mathrm{Exponential}(1)$ stream ($n = 4{,}000$): skewness converges to $2.0$ (final estimate $2.15$) and excess kurtosis converges to $6.0$ (final $6.78$) in $O(1)$ space; notice the naturally higher sampling variance of fourth-order moments. (b) Online Pearson correlation $r_k$ on correlated bivariate normals ($\rho = 0.72$, final $0.713$) remaining strictly inside the asymptotic $\pm 2(1-\rho^2)/\sqrt{k}$ band.}
+  \label{fig:moments}
+\end{figure}
+
+% =============================================================================
+% SECTION 6: BEYOND EXACT MOMENTS — APPROXIMATE STREAMING ALGORITHMS
+% =============================================================================
+\section{Beyond Exact Moments: Reservoir Sampling, Quantiles, and Sketches}
+
+Not all statistical summaries admit exact $O(1)$-space updates. Any deterministic one-pass algorithm for the exact median requires $\Omega(n)$ memory (Munro and Paterson~\cite{munro1980}). Consequently, streaming statistics pairs exact moment algorithms (Knuth, Welford, P\'ebay) with randomized sampling and sublinear approximation algorithms.
+
+\subsection{Reservoir Sampling (Algorithm R)}
+
+Suppose we wish to draw a uniformly random sample of fixed size $k$ without replacement from a stream of \emph{unknown} length $n \ge k$ in a single pass. Algorithm~R (due to A.~Waterman; see Vitter~\cite{vitter1985}) initializes the reservoir $R[0 \dots k-1] = (x_1, \dots, x_k)$. For each subsequent item $x_i$ ($i = k+1, \dots, n$), it draws a uniform integer $j \in \{1, \dots, i\}$; if $j \le k$, it sets $R[j-1] \leftarrow x_i$.
+
+\begin{proposition}[Uniformity of Reservoir Sampling]
+After $n \ge k$ items are processed, every item $x_m$ ($1 \le m \le n$) resides in the reservoir $R$ with exact probability $P(x_m \in R_n) = k/n$.
+\end{proposition}
+
+\begin{proof}
+By induction on $n$. For $n = k$, every item $x_1, \dots, x_k$ is included with probability $1 = k/k$. Assume the claim holds after $n - 1$ items ($P(x_m \in R_{n-1}) = \frac{k}{n-1}$). Item $x_n$ enters $R_n$ iff $j \le k$, which occurs with probability $k/n$. Any earlier item $x_m$ ($m < n$) survives into $R_n$ iff it was in $R_{n-1}$ \emph{and} was not overwritten by $x_n$ (probability $1 - \frac{1}{n}$):
+\begin{equation}
+  P(x_m \in R_n) = \frac{k}{n-1} \cdot \left(1 - \frac{1}{n}\right) = \frac{k}{n-1} \cdot \frac{n-1}{n} = \frac{k}{n}. \qedhere
+\end{equation}
+\end{proof}
+
+\subsection{Dynamic Streaming Quantiles: The \texorpdfstring{$P^2$}{P2} Algorithm (Jain \& Chlamtac, 1985)}
+
+For SLA monitoring (e.g., p50 median or p95/p99 latency), Jain and Chlamtac \cite{jain1985} designed the \textbf{$P^2$ (piecewise-parabolic) algorithm}, estimating an arbitrary quantile $p \in (0, 1)$ in strictly \textbf{$O(1)$ space} using only \emph{five markers}: minimum ($q_1$), lower quartile/half-quantile ($q_2$), target quantile ($q_3$), upper half-quantile ($q_4$), and maximum ($q_5$), along with integer positions $n_i$, desired real positions $n_i'$, and increments $\Delta n' = (0, p/2, p, (1+p)/2, 1)$. Whenever an internal marker lags behind or leads its desired position by at least $1$, its height is updated via piecewise parabolic interpolation:
+\begin{equation}
+  q_i^{\mathrm{new}} = q_i + \frac{d}{n_{i+1} - n_{i-1}}\left[(n_i - n_{i-1} + d)\frac{q_{i+1}-q_i}{n_{i+1}-n_i} + (n_{i+1} - n_i - d)\frac{q_i - q_{i-1}}{n_i - n_{i-1}}\right], \quad d \in \{-1, +1\},
+\end{equation}
+falling back to linear interpolation whenever $q_i^{\mathrm{new}}$ violates monotonicity $q_{i-1} < q_i^{\mathrm{new}} < q_{i+1}$.
+
+\subsection{Sublinear Frequency Sketches and Markov Guarantees}
+
+For categorical streams over a massive universe $\mathcal{U}$ (such as IP addresses or API endpoints), the \textbf{Count--Min Sketch} \cite{cormode2005} allocates a $d \times w$ counter matrix indexed by $d$ independently chosen hash functions $h_1, \dots, h_d : \mathcal{U} \to \{1, \dots, w\}$, each from a pairwise-independent family. Each arrival $a$ increments $C[j, h_j(a)]$, and point queries return $\hat{f}(a) = \min_{1 \le j \le d} C[j, h_j(a)] \ge f(a)$. Setting $w = \lceil e/\varepsilon \rceil$ and $d = \lceil \ln(1/\delta) \rceil$, applying \textbf{Markov's inequality} (proved in HW10) to the collision excess $X_j = C[j, h_j(a)] - f(a) \ge 0$ (whose expectation satisfies $\mathbb{E}[X_j] \le \|\mathbf{f}\|_1 / w \le \varepsilon \|\mathbf{f}\|_1 / e$) yields:
+\begin{equation}
+  P\big(\hat{f}(a) - f(a) \ge \varepsilon \|\mathbf{f}\|_1\big) = \prod_{j=1}^d P\big(X_j \ge \varepsilon \|\mathbf{f}\|_1\big) \le \left(\frac{1}{e}\right)^d \le \delta.
+\end{equation}
+Because Count--Min updates are linear, two sketches of identical dimensions merge trivially via entrywise addition $C_{A\cup B} = C_A + C_B$, fitting seamlessly into distributed telemetry pipelines.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.74\textwidth]{figures/fig4_reservoir_p2.pdf}
+  \caption{Verification of randomized and approximate streaming primitives. (a) Reservoir sampling Algorithm~R ($k=5$, $n=25$, $5{,}000$ trials): every item's empirical inclusion frequency falls neatly around the exact $k/n = 0.200$ target (range $[0.1904, 0.2066]$). (b) Jain--Chlamtac $P^2$ algorithm tracking the median and 95th percentile on a skewed $\mathrm{LogNormal}(1.5, 0.65)$ stream ($n = 5{,}000$) in $\sim 120$ bytes: final median $4.505$ vs.\ exact $4.501$ ($0.11\%$ error) and p95 $12.884$ vs.\ exact $12.850$ ($0.26\%$ error).}
+  \label{fig:reservoir-p2}
+\end{figure}
+
+% =============================================================================
+% SECTION 7: EMPIRICAL BENCHMARKS — ACCURACY, THROUGHPUT, MEMORY
+% =============================================================================
+\section{Empirical Benchmarks: Accuracy, Throughput, and Memory Scaling}
+
+All experiments were executed in Python~3.12 with IEEE~754 \texttt{float64} (and \texttt{float32} where noted) using scalar loops to isolate intrinsic algorithmic arithmetic without SIMD vectorization distortion. Table~\ref{tab:cancellation} quantifies the relative error of five variance estimators across mean offsets $C = 10^0$ to $10^9$ on $n = 10{,}000$ samples of $\mathcal{N}(C, 1)$ (exact centered ground-truth variance computed via \texttt{math.fsum}: $s^2_{\mathrm{exact}} = 0.993134$).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{IEEE~754 \texttt{float64} relative variance error $|s^2_{\mathrm{alg}} - s^2_{\mathrm{exact}}| / s^2_{\mathrm{exact}}$ across mean offset $C$ ($n = 10{,}000$, $\sigma = 1$).}
+  \label{tab:cancellation}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    \textbf{Offset $C$} & \textbf{Naive Value} & \textbf{Naive Rel.\ Err.} & \textbf{Shifted 1-Pass} & \textbf{Two-Pass} & \textbf{Welford (1962)} & \textbf{Chan Tree} \\
+    \midrule
+    $10^0$ & $0.9931$ & $1.02 \times 10^{-14}$ & $4.47 \times 10^{-15}$ & $2.68 \times 10^{-15}$ & $3.35 \times 10^{-16}$ & $1.12 \times 10^{-16}$ \\
+    $10^2$ & $0.9931$ & $3.83 \times 10^{-11}$ & $6.60 \times 10^{-15}$ & $1.45 \times 10^{-15}$ & $1.34 \times 10^{-15}$ & $2.24 \times 10^{-16}$ \\
+    $10^4$ & $0.9931$ & $5.50 \times 10^{-7}$  & $2.68 \times 10^{-15}$ & $1.90 \times 10^{-15}$ & $2.26 \times 10^{-13}$ & $3.68 \times 10^{-14}$ \\
+    $10^6$ & $0.9891$ & $4.06 \times 10^{-3}$  & $1.32 \times 10^{-12}$ & $1.31 \times 10^{-12}$ & $1.02 \times 10^{-11}$ & $7.02 \times 10^{-12}$ \\
+    $10^7$ & $1.9074$ & $\mathbf{9.21 \times 10^{-1}}$  & $9.34 \times 10^{-13}$ & $9.26 \times 10^{-13}$ & $6.08 \times 10^{-11}$ & $5.26 \times 10^{-11}$ \\
+    $10^8$ & $63.904$ & $\mathbf{6.33 \times 10^{+1}}$  & $1.79 \times 10^{-11}$ & $1.77 \times 10^{-11}$ & $1.50 \times 10^{-9}$  & $7.26 \times 10^{-10}$ \\
+    $10^9$ & $3985.0$ & $\mathbf{4.01 \times 10^{+3}}$  & $6.59 \times 10^{-10}$ & $6.59 \times 10^{-10}$ & $1.22 \times 10^{-8}$  & $2.46 \times 10^{-9}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:cancellation} exposes the exact quadratic versus linear scaling predicted by Theorem~\ref{thm:naive-cancellation}: every factor-of-10 increase in $C$ multiplies naive error by roughly $100\times$ (two decimal digits lost per decade), whereas Welford and Chan lose only one digit per decade! At large offsets, shifted one-pass and two-pass are more accurate than Welford here; Welford's advantage is that no shift has to be chosen.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Measured scalar wall-clock runtime (ms) and auxiliary state memory across stream sizes $n$ (\texttt{float64}).}
+  \label{tab:throughput}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}lcccccl@{}}
+    \toprule
+    \textbf{Algorithm} & $n=10^4$ & $n=5\times 10^4$ & $n=10^5$ & $n=5\times 10^5$ & \textbf{Rel.\ Cost} & \textbf{Aux.\ Memory} \\
+    \midrule
+    Naive One-Pass & $0.41$ & $1.93$ & $3.77$ & $18.90$ & $1.00\times$ & $24$ B ($O(1)$) \\
+    Two-Pass Centered & $0.63$ & $3.07$ & $6.54$ & $31.11$ & $1.65\times$ & $8n$ B$^{*}$ ($O(n)$) \\
+    Welford (3-Line Core) & $0.94$ & $4.50$ & $8.79$ & $43.84$ & $2.32\times$ & $24$ B ($O(1)$) \\
+    Chan Tree (block $= 256$) & $1.02$ & $4.75$ & $9.38$ & $54.31$ & $2.87\times$ & $O(\log n)$ \\
+    Compensated Welford (Kahan) & $1.52$ & $7.61$ & $15.13$ & $71.82$ & $3.80\times$ & $40$ B ($O(1)$) \\
+    \bottomrule
+  \end{tabular}
+  \\[2pt]{\scriptsize $^{*}O(n)$ assumes a non-replayable stream that must be buffered; with replayable data, auxiliary space is $O(1)$.}
+\end{table}
+
+\medskip\noindent\textbf{Interpreting the Latency Trade-Off:} Table~\ref{tab:throughput} shows that Welford's division $\delta / n$ per element makes it $\sim 2.3\times$ slower than the naive loop in unvectorized scalar execution (in compiled C/Rust with SIMD vectorization, Chan's chunked tree merge closes this gap dramatically because each leaf block computes sums without loop-carried division dependencies!). For a mere $2.3\times$ compute overhead---tiny compared to network I/O or disk latency---Welford eliminates catastrophic cancellation permanently and retains strictly $24$ bytes of auxiliary memory regardless of whether $n = 10^3$ or $n = 10^{12}$.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.74\textwidth]{figures/fig5_throughput_memory.pdf}
+  \caption{Performance and memory scaling across stream lengths. (a) Linear $O(n)$ runtime scaling across all five algorithms in scalar Python; Welford incurs only a modest constant-factor overhead ($\sim 2.3\times$) over naive summation due to its per-step division, while Chan's block-buffered tree merge balances parallelism and stability. (b) Asymptotic auxiliary state memory: exact sorting and buffered two-pass ($O(n)$ assumes a non-replayable stream; $O(1)$ if replayable) grow as $8n$ bytes ($80$\,MB at $n = 10^7$), whereas Welford remains constant at $24$ bytes and $P^2$ quantiles occupy $\sim 120$ bytes.}
+  \label{fig:throughput}
+\end{figure}
+
+\subsection{Practical Selection Guidelines}
+
+\begin{itemize}[leftmargin=18pt, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Single-threaded streaming:} \emph{Welford (1962)} --- 3-line core, non-negative, $24$ B state, no shift required.
+  \item \textbf{Distributed / SIMD / GPU:} \emph{Chan--Golub--LeVeque (1979)} --- conjectured $O(\kappa u \log n)$ error; exact-arithmetic associative merge (order-sensitive in float).
+  \item \textbf{Extreme dynamic range / spikes:} \emph{Neumaier (1974)} summation with \emph{Chan} pairwise variance or \texttt{fsum}/DD arithmetic.
+  \item \textbf{Drifting streams:} \emph{EWMA mean/variance} with spike gating against baseline poisoning.
+  \item \textbf{Quantiles \& heavy hitters:} \emph{$P^2$ quantiles} and \emph{Count--Min Sketches} in sublinear space.
+\end{itemize}
+
+% =============================================================================
+% SECTION 8: APPLIED CASE STUDIES
+% =============================================================================
+\section{Applied Case Studies: Cybersecurity, Simulation, and Telemetry}
+
+\subsection{Real-Time Anomaly Detection in Cybersecurity Telemetry}
+
+Security Operations Centers (SOCs) monitor continuous streams of packet rates, failed login counts, DNS query entropy, and penetration-test severity scores. Buffering raw packet streams for offline recomputation is infeasible at multi-gigabit line rates. Online causal $z$-score detectors compute the standardized anomaly score $z_t = (x_t - \hat{\mu}_{t-1})/\hat{\sigma}_{t-1}$ strictly \emph{before} updating the state with $x_t$.
+
+Figure~\ref{fig:anomaly} compares a \textbf{Global Welford baseline} against an \textbf{Adaptive EWMA detector ($\alpha = 0.05$)} on a synthetic $600$-step telemetry stream combining Gaussian background traffic ($\mu=50, \sigma=6$), a permanent regime shift ($+12$) at $t = 300$, and two sharp intrusion bursts ($t \in [180,188]$ and $t \in [450,460]$). Both detectors use a causal threshold $z_t > 3.5$ (with standard baseline-freeze gating so extreme spikes do not corrupt $\hat{\mu}_t$):
+\begin{itemize}[leftmargin=18pt, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{Burst 1 (pre-shift, 9 events):} Global Welford detects \textbf{8/9} events; Adaptive EWMA detects \textbf{8/9} events.
+  \item \textbf{Burst 2 (post-shift, 11 events):} Global Welford detects \textbf{9/11} events (slightly attenuated because the pre-shift regime inflates its global variance estimate), whereas Adaptive EWMA forgets the obsolete pre-shift baseline and detects \textbf{11/11} events cleanly with \textbf{0 false positives} in the post-shift steady window ($t \in [310, 445]$).
+\end{itemize}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.74\textwidth]{figures/fig6_anomaly_detection.pdf}
+  \caption{Causal online anomaly detection in $O(1)$ space. (a) Telemetry stream exhibiting normal baseline traffic, a persistent $+12$ regime shift at $t = 300$, and two injected burst anomalies (shaded red). (b) Global Welford vs.\ adaptive EWMA ($\alpha = 0.05$) causal $z$-scores evaluated prior to state update. Adaptive EWMA smoothly absorbs the regime shift and achieves 100\% recall (11/11) on Burst~2 with zero false positives.}
+  \label{fig:anomaly}
+\end{figure}
+
+\subsection{Online Estimation in Distributed Monte Carlo and Risk Auditing}
+
+In stochastic simulation---such as the multi-agent penetration-testing experiment explored in the companion HW3 and HW4 laboratories---$m$ independent simulated agents each attack $n$ systems, generating exploit scores $X \in [0, 10]$ with mean $\mu$ and variance $\sigma^2$. Computing per-agent sampling means $\bar{x}_{j,n}$ and unbiased sampling variances $s_{j,n}^2$ online via Welford's algorithm allows:
+\begin{enumerate}[leftmargin=18pt, itemsep=1pt, topsep=2pt]
+  \item Empirical check of estimator unbiasedness ($\mathbb{E}[\bar{x}_n] = \mu$, $\mathbb{E}[s_n^2] = \sigma^2$) across millions of simulated attempts without allocating multi-gigabyte trajectory matrices.
+  \item Real-time tracking of the $\sqrt{n}$ standard-error collapse ($\mathrm{SE}_n = s_n / \sqrt{n}$, cf.\ HW7) for adaptive stopping rules: halting a Monte Carlo simulation automatically as soon as the confidence interval half-width drops below a target tolerance $\varepsilon$.
+  \item Embarrassingly parallel scaling across browser workers or cluster nodes via Chan's merge operator (Theorem~\ref{thm:chan-merge}). The merge is associative in exact arithmetic; floating-point results may differ slightly with merge order.
+\end{enumerate}
+
+\subsection{High-Frequency Cloud Observability and Financial Streams}
+
+Cloud infrastructure platforms ingest billions of latency, CPU, and power-draw metrics per minute. Combining exact online covariance (Eq.~\eqref{eq:online-cov}) with Welford variance enables real-time regression diagnostics (such as tracking server power draw vs.\ CPU utilization, cf.\ HW8) and anomaly correlation without storing raw time series. Simultaneously, maintaining lightweight $P^2$ markers ($O(1)$ space per microservice) monitors p95 and p99 tail latencies directly inside memory-constrained edge proxies, while Count--Min Sketches identify abusive source IPs or top-k hot keys under provable Markov error guarantees.
+
+% =============================================================================
+% SECTION 9: COMPANION PORTFOLIO & CONCLUSION
+% =============================================================================
+\section{Companion Interactive Portfolio and Conclusion}
+
+This monograph synthesizes the computational and probabilistic threads developed across the companion interactive web portfolio (pure client-side HTML5, ECMAScript, and Canvas applications). Table~\ref{tab:portfolio} maps the conceptual links between individual homework modules and the online algorithms presented herein.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Relationship between the companion interactive homework modules and this monograph.}
+  \label{tab:portfolio}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}llp{8.2cm}@{}}
+    \toprule
+    \textbf{Module} & \textbf{Primary Topic} & \textbf{Connection to Online Streaming Algorithms} \\
+    \midrule
+    HW1--HW2, Mod.~3 & ECC, HD Wallets \& Cryptanalysis & Chi-square uniformity, entropy, and correlation tests computed on cryptographic key/ciphertext streams. \\
+    HW3 & Penetration Dynamics (LLN \& CLT) & Multi-agent trajectories illustrating $O(1/n)$ mean variance decay and $O(1)$ normalized score scaling. \\
+    \textbf{HW4 (Core)} & \textbf{Welford's Recurrence \& Sampling} & Direct derivation of the 3-line Welford core, cancellation stress test ($C \ge 10^9$), and unbiased sampling distributions. \\
+    HW5 & Riemann--Lebesgue \& Normal CDF & Numerical precision, stability bounds, and transcendental CDF evaluation for confidence intervals. \\
+    HW6 & Contingency Tables \& Independence & Streaming count aggregation, Pearson $\chi^2$, and Cram\'er's $V$ association diagnostics. \\
+    HW7 & Modes of Convergence \& Bayes & Theoretical grounding for $\text{a.s.}$, $P$, $L^2$, $d$ convergence, $\sqrt{n}$ scaling, and sequential Bayesian updating. \\
+    HW8 & Correlation \& Dual Regression & Online covariance $C_k$, Pearson $r$, and geometric-mean identity verified for OLS slopes. \\
+    HW9 & Poisson, Cauchy--Schwarz \& $R^2$ & Exact event-process simulation, inner-product bounds validating $|r_k| \le 1$, and quadratic OLS. \\
+    HW10 & GBM/OU, Limits \& Inequalities & Exact SDE path updates, Multinomial--Poisson limits, and Markov/Chebyshev bounds underpinning sketches. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Conclusion}
+
+Online algorithms resolve the fundamental tension between statistical rigor, finite-precision arithmetic, and real-time resource constraints. From Knuth's deceptively simple running-mean update to Welford's sign-consistent three-line variance recurrence, Kahan and Neumaier's compensated accumulators, Chan--Golub--LeVeque's tree merge, and P\'ebay--Terriberry's arbitrary-order central moments, the unifying principle is identical: \emph{reformulate global batch identities into centered, incremental updates that preserve conditioning and minimize state.}
+
+Empirical benchmarks confirm that this algebraic care carries transformative practical rewards---preserving $8$--$10$ accurate digits where naive one-pass formulas fail by orders of magnitude, shrinking memory from gigabytes down to tens of bytes, and enabling causal real-time inference at modest constant-factor compute cost. When paired with randomized sublinear primitives ($P^2$ quantiles, reservoir sampling, and Count--Min sketches), online algorithms provide a complete mathematical foundation for modern data-intensive simulation, observability, and cybersecurity defense.
+
+% =============================================================================
+% REFERENCES
+% =============================================================================
+\begin{thebibliography}{99}
+\scriptsize
+\setlength{\itemsep}{0.5pt}
+\setlength{\parsep}{0pt}
+
+\bibitem{welford1962}
+B.~P.~Welford.
+\newblock Note on a method for calculating corrected sums of squares and products.
+\newblock \emph{Technometrics}, 4(3):419--420, 1962.
+
+\bibitem{knuth1997}
+D.~E.~Knuth.
+\newblock \emph{The Art of Computer Programming, Vol.~2: Seminumerical Algorithms} (3rd ed.).
+\newblock Addison--Wesley, Reading, MA, 1997.
+
+\bibitem{kahan1965}
+W.~Kahan.
+\newblock Further remarks on reducing truncation errors.
+\newblock \emph{Communications of the ACM}, 8(1):40, 1965.
+
+\bibitem{neumaier1974}
+A.~Neumaier.
+\newblock Rundungsfehleranalyse einiger Verfahren zur Summation endlicher Summen.
+\newblock \emph{Zeitschrift f\"ur Angewandte Mathematik und Mechanik (ZAMM)}, 54(1):39--51, 1974.
+
+\bibitem{west1979}
+D.~H.~D.~West.
+\newblock Updating mean and variance estimates: An improved method.
+\newblock \emph{Communications of the ACM}, 22(9):532--535, 1979.
+
+\bibitem{chan1979}
+T.~F.~Chan, G.~H.~Golub, and R.~J.~LeVeque.
+\newblock Updating formulae and a pairwise algorithm for computing sample variances.
+\newblock Technical Report STAN-CS-79-773, Stanford University, 1979.
+
+\bibitem{chan1983}
+T.~F.~Chan, G.~H.~Golub, and R.~J.~LeVeque.
+\newblock Algorithms for computing the sample variance: Analysis and recommendations.
+\newblock \emph{The American Statistician}, 37(3):242--247, 1983.
+
+\bibitem{vitter1985}
+J.~S.~Vitter.
+\newblock Random sampling with a reservoir.
+\newblock \emph{ACM Transactions on Mathematical Software}, 11(1):37--57, 1985.
+
+\bibitem{jain1985}
+R.~Jain and I.~Chlamtac.
+\newblock The $P^2$ algorithm for dynamic calculation of quantiles and histograms without storing observations.
+\newblock \emph{Communications of the ACM}, 28(10):1076--1085, 1985.
+
+\bibitem{higham2002}
+N.~J.~Higham.
+\newblock \emph{Accuracy and Stability of Numerical Algorithms} (2nd ed.).
+\newblock Society for Industrial and Applied Mathematics (SIAM), Philadelphia, PA, 2002.
+
+\bibitem{cormode2005}
+G.~Cormode and S.~Muthukrishnan.
+\newblock An improved data stream summary: The Count--Min Sketch and its applications.
+\newblock \emph{Journal of Algorithms}, 55(1):58--75, 2005.
+
+\bibitem{pebay2008}
+P.~P\'ebay.
+\newblock Formulas for robust, one-pass parallel computation of covariances and arbitrary-order statistical moments.
+\newblock Technical Report SAND2008-6212, Sandia National Laboratories, 2008.
+
+\bibitem{terriberry2007}
+T.~B.~Terriberry.
+\newblock Computing higher-order moments online.
+\newblock Technical Note, 2007 (last updated Oct.~2008). Archived at \url{https://web.archive.org/web/20081212140145/http://people.xiph.org:80/~tterribe/notes/homs.html}.
+
+\bibitem{munro1980}
+J.~I.~Munro and M.~S.~Paterson.
+\newblock Selection and sorting with limited storage.
+\newblock \emph{Theoretical Computer Science}, 12(3):315--323, 1980.
+
+\end{thebibliography}
+
+\end{document}
